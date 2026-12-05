@@ -81,27 +81,88 @@
     return li;
   }
 
-  for (let i = 0; i < 5; i++) {
-    const s = document.createElement('li');
-    s.className = 'leaderboard-skeleton';
-    list.appendChild(s);
+  const note = document.getElementById('leaderboardNote');
+  const tabs = Array.prototype.slice.call(section.querySelectorAll('.leaderboard-tab'));
+  const cache = {};
+  let current = 'all';
+  let loaded = false;
+
+  function monthName(key) {
+    const parts = String(key || '').split('-');
+    const d = parts.length === 2 ? new Date(Date.UTC(+parts[0], +parts[1] - 1, 15)) : new Date();
+    return d.toLocaleString('en-US', { month: 'long', timeZone: 'UTC' });
   }
 
-  fetch(API, { cache: 'no-store' })
-    .then(function (r) {
-      if (!r.ok) throw new Error('http_' + r.status);
-      return r.json();
-    })
-    .then(function (data) {
-      const players = data && Array.isArray(data.players) ? data.players : [];
-      if (!players.length) {
+  function skeleton() {
+    list.innerHTML = '';
+    for (let i = 0; i < 5; i++) {
+      const s = document.createElement('li');
+      s.className = 'leaderboard-skeleton';
+      list.appendChild(s);
+    }
+  }
+
+  function empty(text) {
+    list.innerHTML = '';
+    const li = document.createElement('li');
+    li.className = 'leaderboard-empty';
+    li.textContent = text;
+    list.appendChild(li);
+  }
+
+  function render(period, data) {
+    const players = data && Array.isArray(data.players) ? data.players : [];
+    if (note) note.textContent = period === 'month' ? 'Time played in ' + monthName(data && data.month) : 'Total time played on FrostClient';
+    if (!players.length) {
+      if (period === 'all' && !loaded) {
         section.hidden = true;
         return;
       }
-      list.innerHTML = '';
-      players.forEach(function (p) { list.appendChild(row(p)); });
-    })
-    .catch(function () {
-      section.hidden = true;
+      empty(period === 'month' ? 'No one has played this month yet.' : 'No players yet.');
+      return;
+    }
+    loaded = true;
+    list.innerHTML = '';
+    players.forEach(function (p) { list.appendChild(row(p)); });
+  }
+
+  function load(period) {
+    current = period;
+    tabs.forEach(function (t) {
+      const on = t.getAttribute('data-period') === period;
+      t.classList.toggle('is-active', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
     });
+    if (cache[period]) {
+      render(period, cache[period]);
+      return;
+    }
+    skeleton();
+    fetch(API + '?period=' + period, { cache: 'no-store' })
+      .then(function (r) {
+        if (!r.ok) throw new Error('http_' + r.status);
+        return r.json();
+      })
+      .then(function (data) {
+        cache[period] = data;
+        if (current === period) render(period, data);
+      })
+      .catch(function () {
+        if (current !== period) return;
+        if (!loaded) {
+          section.hidden = true;
+          return;
+        }
+        empty('The leaderboard could not be loaded. Try again later.');
+      });
+  }
+
+  tabs.forEach(function (t) {
+    t.addEventListener('click', function () {
+      const period = t.getAttribute('data-period');
+      if (period !== current) load(period);
+    });
+  });
+
+  load('all');
 })();

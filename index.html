@@ -54,7 +54,13 @@
         <p class="leaderboard-eyebrow">Leaderboard</p>
         <h2 id="leaderboardTitle">Most active players</h2>
       </div>
-      <p class="leaderboard-note">Total time played on FrostClient</p>
+      <div class="leaderboard-side">
+        <div class="leaderboard-tabs" role="tablist" aria-label="Leaderboard period">
+          <button type="button" class="leaderboard-tab is-active" role="tab" aria-selected="true" data-period="all">All time</button>
+          <button type="button" class="leaderboard-tab" role="tab" aria-selected="false" data-period="month">This month</button>
+        </div>
+        <p class="leaderboard-note" id="leaderboardNote">Total time played on FrostClient</p>
+      </div>
     </div>
     <ol class="leaderboard-list" id="leaderboardList"></ol>
   </section>
