@@ -324,7 +324,7 @@
         const link = el('a', 'alt-account');
         link.href = window.FrostPlayers.prettyPath(acc.uuid) || '#';
         const img = el('img');
-        img.src = 'https://mc-heads.net/avatar/' + encodeURIComponent(acc.uuid) + '/32';
+        img.src = headUrl(acc.uuid, 32);
         img.alt = '';
         img.loading = 'lazy';
         link.appendChild(img);
@@ -1155,6 +1155,12 @@
     });
   }
 
+  function headUrl(uuid, size) {
+    const id = String(uuid || '').replace(/-/g, '').toLowerCase();
+    const dashed = id.length === 32 ? id.slice(0, 8) + '-' + id.slice(8, 12) + '-' + id.slice(12, 16) + '-' + id.slice(16, 20) + '-' + id.slice(20) : id;
+    return 'https://mc-heads.net/avatar/' + encodeURIComponent(dashed) + '/' + size;
+  }
+
   function renderMinecraft(data) {
     const list = editModal.querySelector('.mc-accounts');
     const status = editModal.querySelector('.mc-status');
@@ -1170,7 +1176,7 @@
       btn.type = 'button';
       btn.setAttribute('aria-pressed', main ? 'true' : 'false');
       const img = el('img');
-      img.src = 'https://mc-heads.net/avatar/' + encodeURIComponent(acc.uuid) + '/64';
+      img.src = headUrl(acc.uuid, 64);
       img.alt = '';
       btn.appendChild(img);
       const text = el('span', 'mc-account-text');
