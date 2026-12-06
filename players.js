@@ -1,6 +1,7 @@
 (function () {
   const NAME_RE = /^[A-Za-z0-9_]{1,16}$/;
   const ID_RE = /^\d{15,21}$/;
+  const UUID_RE = /^[0-9a-f]{32}$/i;
 
   const LOCAL = window.location.protocol === 'file:';
   const PLAYER_PAGE = LOCAL ? 'player.html' : 'player';
@@ -8,6 +9,7 @@
 
   function prettyPath(value) {
     const q = String(value || '').trim();
+    if (UUID_RE.test(q.replace(/-/g, ''))) return PLAYER_PAGE + '?id=' + encodeURIComponent(q.replace(/-/g, '').toLowerCase());
     if (!NAME_RE.test(q) && !ID_RE.test(q)) return null;
     if (LOCAL || RESERVED.indexOf(q.toLowerCase()) !== -1) return PLAYER_PAGE + (ID_RE.test(q) ? '?id=' : '?nick=') + encodeURIComponent(q);
     return '/' + encodeURIComponent(q);

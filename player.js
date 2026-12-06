@@ -313,6 +313,23 @@
       row.title = 'Plays on an older Frost modpack from Modrinth, not the FrostClient launcher';
       infoEl.appendChild(row);
     }
+    if (Array.isArray(data.accounts) && data.accounts.length) {
+      const alts = el('div', 'alt-accounts');
+      alts.appendChild(el('span', 'alt-accounts-label', 'Also plays as'));
+      data.accounts.forEach(function (acc) {
+        const link = el('a', 'alt-account');
+        link.href = window.FrostPlayers.prettyPath(acc.uuid) || '#';
+        const img = el('img');
+        img.src = 'https://mc-heads.net/avatar/' + encodeURIComponent(acc.uuid) + '/32';
+        img.alt = '';
+        img.loading = 'lazy';
+        link.appendChild(img);
+        link.appendChild(el('span', 'alt-account-name', acc.name));
+        if (typeof acc.playtimeMs === 'number' && acc.playtimeMs > 0) link.appendChild(el('span', 'alt-account-time', formatPlaytime(acc.playtimeMs)));
+        alts.appendChild(link);
+      });
+      infoEl.appendChild(alts);
+    }
     const stats = el('div', 'stats');
     if (data.playtimeMs === null || data.playtimeMs === undefined) stats.appendChild(stat('Playtime', 'Hidden', 'by the player', true));
     else stats.appendChild(stat('Playtime', formatPlaytime(data.playtimeMs), 'on FrostClient'));

@@ -2317,3 +2317,53 @@ body.bg-lite .topo-bg {
     animation: none;
   }
 }
+
+.alt-accounts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: -10px 0 20px;
+}
+
+.alt-accounts-label {
+  font-size: 12.5px;
+  color: var(--muted-dim);
+  margin-right: 2px;
+}
+
+.alt-account {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 4px 4px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  font-size: 13px;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.alt-account:hover {
+  border-color: var(--border-strong);
+  background: var(--surface2);
+}
+
+.alt-account img {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  image-rendering: pixelated;
+  background: var(--surface2);
+}
+
+.alt-account-name {
+  font-weight: 600;
+}
+
+.alt-account-time {
+  font-size: 11.5px;
+  color: var(--muted);
+}
