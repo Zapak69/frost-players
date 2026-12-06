@@ -1946,3 +1946,73 @@ body.modal-open {
 .modal .settings-status:empty {
   display: none;
 }
+
+.viewer-card.frame-winter {
+  overflow: visible;
+  border-color: transparent;
+  background: radial-gradient(circle at 50% 30%, rgba(168,230,248,0.16), transparent 62%), linear-gradient(180deg, rgba(20,34,52,0.95), rgba(12,18,28,0.98));
+  box-shadow: inset 0 0 50px rgba(168,230,248,0.10), 0 26px 70px -30px rgba(79,200,248,0.55);
+}
+
+.viewer-card.frame-winter::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  padding: 2px;
+  background: linear-gradient(160deg, #ffffff 0%, #d6f3fd 22%, #7fd6f7 48%, #2a92d4 76%, #a8e6f8 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.viewer-card.frame-winter::after {
+  content: '';
+  position: absolute;
+  left: -6px;
+  right: -6px;
+  top: -13px;
+  height: 36px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 36' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='s' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23ffffff'/%3E%3Cstop offset='1' stop-color='%23dbeef8'/%3E%3C/linearGradient%3E%3ClinearGradient id='i' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23e6f7ff' stop-opacity='.95'/%3E%3Cstop offset='1' stop-color='%23a8e6f8' stop-opacity='.15'/%3E%3C/linearGradient%3E%3C/defs%3E%3Cpath fill='url(%23i)' d='M38 15l5 17 5-17zM92 16l3 11 4-11zM151 16l5 19 5-19zM214 16l3 10 4-10zM262 16l5 16 5-16zM322 16l4 13 4-13zM366 15l3 9 3-9z'/%3E%3Cpath fill='url(%23s)' d='M0 18C10 6 22 4 34 9s20 2 30-2 22-6 34 1 18 6 30 2 20-8 34-4 22 7 34 3 20-6 32-2 18 7 30 4 22-8 36-4 20 6 32 2 18-6 30-1 16 6 26 4 12-3 18-2v18c-8-2-16-1-24 1s-18 3-28 0-20-3-30 0-20 4-32 1-22-4-34-1-20 4-30 1-22-3-34 0-22 3-34 0-20-3-30 0-22 2-34-1-20-2-32 1C14 20 6 19 0 20z'/%3E%3C/svg%3E") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 3px 4px rgba(0,0,0,0.35));
+  pointer-events: none;
+  z-index: 3;
+}
+
+.viewer-card.frame-winter canvas {
+  border-radius: var(--radius-lg);
+}
+
+.winter-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  background:
+    radial-gradient(70% 45% at 50% -5%, rgba(120,170,255,0.18), transparent 70%),
+    radial-gradient(40% 30% at 85% 10%, rgba(168,230,248,0.08), transparent 70%),
+    linear-gradient(180deg, #050a16 0%, #071229 55%, #0a1a35 100%);
+}
+
+.winter-bg canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.winter-bg svg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  height: 26vh;
+  min-height: 140px;
+}
+
+body.bg-snow .topo-bg {
+  display: none;
+}

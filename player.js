@@ -367,8 +367,75 @@
     capesSection.hidden = false;
   }
 
+  let winterBg = null;
+
+  function startSnow(canvas) {
+    const ctx = canvas.getContext('2d');
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let flakes = [];
+    let w = 0;
+    let h = 0;
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.round(Math.min(160, (w * h) / 9000));
+      flakes = Array.from({ length: count }, function () {
+        const z = Math.pow(Math.random(), 1.7);
+        return { x: Math.random() * w, y: Math.random() * h, r: 0.6 + z * 2.2, v: 0.25 + z * 0.9, a: 0.25 + z * 0.6, p: Math.random() * 6.28, z: z };
+      });
+    }
+    function frame(now) {
+      if (!winterBg || !canvas.isConnected) return;
+      ctx.clearRect(0, 0, w, h);
+      const wind = Math.sin((now || 0) * 0.0002) * 0.3;
+      ctx.fillStyle = '#ffffff';
+      for (const f of flakes) {
+        ctx.globalAlpha = f.a;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+        if (still) continue;
+        f.p += 0.01 + f.z * 0.01;
+        f.y += f.v;
+        f.x += wind * (0.4 + f.z) + Math.sin(f.p) * 0.25;
+        if (f.y > h + 4) { f.y = -4; f.x = Math.random() * w; }
+        if (f.x > w + 4) f.x = -4; else if (f.x < -4) f.x = w + 4;
+      }
+      ctx.globalAlpha = 1;
+      if (!still && !document.hidden) requestAnimationFrame(frame);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && !still) requestAnimationFrame(frame); });
+    requestAnimationFrame(frame);
+  }
+
+  function applyCosmetics(cosmetics) {
+    const c = cosmetics || {};
+    viewerCard.classList.toggle('frame-winter', c.frame === 'winter_2026');
+    const snow = c.background === 'snow_2026';
+    document.body.classList.toggle('bg-snow', snow);
+    if (snow && !winterBg) {
+      winterBg = el('div', 'winter-bg');
+      winterBg.setAttribute('aria-hidden', 'true');
+      winterBg.innerHTML = '<svg viewBox="0 0 1440 260" preserveAspectRatio="none"><path fill="rgba(200,225,255,0.06)" d="M0 120C160 70 300 90 460 120S760 170 920 120 1240 60 1440 100V260H0z"/><path fill="rgba(220,238,255,0.09)" d="M0 170C200 130 360 150 540 175S860 215 1040 180 1300 140 1440 160V260H0z"/><path fill="rgba(235,245,255,0.12)" d="M0 215C220 190 420 205 640 222S1000 245 1200 225 1380 205 1440 210V260H0z"/></svg><canvas></canvas>';
+      const topo = document.querySelector('.topo-bg');
+      if (topo && topo.parentNode) topo.parentNode.insertBefore(winterBg, topo.nextSibling);
+      else document.body.insertBefore(winterBg, document.body.firstChild);
+      startSnow(winterBg.querySelector('canvas'));
+    } else if (!snow && winterBg) {
+      winterBg.remove();
+      winterBg = null;
+    }
+  }
+
   function render(data) {
     if (!data.cape) data.cape = DEFAULT_CAPE;
+    applyCosmetics(data.cosmetics);
     document.title = data.name + ' | Frost Players';
     profileEl.removeAttribute('aria-busy');
     renderInfo(data);
