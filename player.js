@@ -34,14 +34,18 @@
   const EDIT_TABS = [{ id: 'privacy', label: 'Privacy' }, { id: 'style', label: 'Style' }, { id: 'minecraft', label: 'Minecraft' }, { id: 'links', label: 'Socials' }, { id: 'friends', label: 'Friends' }];
   const COSMETICS = {
     frame: [
+      { id: 'ember', name: 'Ember', sub: 'Advent calendar, day 7', lock: 'From the Advent calendar' },
       { id: 'winter_2026', name: 'Winter 2026', sub: 'Advent calendar, day 8', lock: 'From the Advent calendar' },
+      { id: 'midnight', name: 'Midnight', sub: 'Advent calendar, day 22', lock: 'From the Advent calendar' },
       { id: 'lite', name: 'Lite', sub: 'FrostClient Lite', lock: 'Requires Lite' },
       { id: 'lite_annual', name: 'Lite Gold', sub: 'Yearly Lite', lock: 'Requires yearly Lite' },
       { id: 'staff', name: 'Staff', sub: 'Frost staff team', lock: 'Staff team only', hideLocked: true },
       { id: 'owner', name: 'Owner', sub: 'Frost owner', lock: 'Owner only', hideLocked: true }
     ],
     background: [
+      { id: 'xmas_lights', name: 'Christmas Lights', sub: 'Advent calendar, day 16', lock: 'From the Advent calendar' },
       { id: 'snow_2026', name: 'Snowfall', sub: 'Advent calendar, day 17', lock: 'From the Advent calendar' },
+      { id: 'starfield', name: 'Starfield', sub: 'Advent calendar, day 22', lock: 'From the Advent calendar' },
       { id: 'lite_bolts', name: 'Lite Bolts', sub: 'FrostClient Lite', lock: 'Requires Lite' },
       { id: 'lite_bolts_gold', name: 'Gold Bolts', sub: 'Yearly Lite', lock: 'Requires yearly Lite' },
       { id: 'staff_aurora', name: 'Aurora', sub: 'Frost staff team', lock: 'Staff team only', hideLocked: true },
@@ -549,6 +553,112 @@
     }
   }
 
+  function buildLights(layer) {
+    const colors = [['#ef4444', 'rgba(239,68,68,0.35)'], ['#facc15', 'rgba(250,204,21,0.3)'], ['#22c55e', 'rgba(34,197,94,0.3)'], ['#3b82f6', 'rgba(59,130,246,0.32)'], ['#f472b6', 'rgba(244,114,182,0.3)']];
+    const count = 42;
+    const sag = 7;
+    const base = 80;
+    let d = 'M0 ' + base;
+    const spans = 7;
+    for (let i = 0; i < spans; i++) {
+      const x0 = (i / spans) * 100;
+      const x1 = ((i + 1) / spans) * 100;
+      d += ' Q' + ((x0 + x1) / 2) + ' ' + (base + sag * 2) + ' ' + x1 + ' ' + base;
+    }
+    layer.innerHTML = '<svg viewBox="0 0 100 120" preserveAspectRatio="none"><path d="' + d + '" fill="none" stroke="#2a302c" stroke-width="0.35" vector-effect="non-scaling-stroke" style="stroke-width:2px"/></svg>';
+    for (let i = 0; i < count; i++) {
+      const t = (i + 0.5) / count;
+      const local = (t * spans) % 1;
+      const y = base + sag * 4 * local * (1 - local);
+      const c = colors[i % colors.length];
+      const b = el('span', 'bulb');
+      b.style.left = (t * 100) + '%';
+      b.style.top = (y + 3) + 'px';
+      b.style.setProperty('--c', c[0]);
+      b.style.setProperty('--g', c[1]);
+      b.style.setProperty('--d', (3 + (i * 7) % 5) + 's');
+      b.style.setProperty('--t', (-(i * 1.3) % 4) + 's');
+      layer.appendChild(b);
+    }
+    for (let i = 0; i < 9; i++) {
+      const k = el('span', 'bokeh');
+      const size = 60 + ((i * 37) % 90);
+      k.style.width = size + 'px';
+      k.style.height = size + 'px';
+      k.style.left = ((i * 23 + 7) % 100) + '%';
+      k.style.top = (25 + (i * 31) % 70) + '%';
+      k.style.setProperty('--c', colors[i % colors.length][0]);
+      k.style.setProperty('--d', (14 + i * 3) + 's');
+      layer.appendChild(k);
+    }
+  }
+
+  function startStars(canvas, layer) {
+    const ctx = canvas.getContext('2d');
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let stars = [];
+    let shot = null;
+    let nextShot = 0;
+    let w = 0;
+    let h = 0;
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.round(Math.min(220, (w * h) / 7000));
+      stars = Array.from({ length: count }, function () {
+        const z = Math.random();
+        return { x: Math.random() * w, y: Math.random() * h, r: 0.3 + z * 1.3, p: Math.random() * 6.28, s: 0.5 + Math.random() * 1.5, z: z, c: Math.random() < 0.2 ? '#c7d2fe' : '#ffffff' };
+      });
+    }
+    function frame(now) {
+      if (!layer.isConnected) return;
+      const t = now || 0;
+      ctx.clearRect(0, 0, w, h);
+      for (const s of stars) {
+        ctx.globalAlpha = (0.3 + s.z * 0.6) * (0.6 + Math.sin(t * 0.001 * s.s + s.p) * 0.4);
+        ctx.fillStyle = s.c;
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+        ctx.fill();
+        if (still) continue;
+        s.y += 0.04 + s.z * 0.08;
+        if (s.y > h + 2) { s.y = -2; s.x = Math.random() * w; }
+      }
+      if (!still) {
+        if (!shot && t > nextShot) {
+          shot = { x: Math.random() * w * 0.8 + w * 0.1, y: Math.random() * h * 0.35, vx: -(5 + Math.random() * 3), vy: 2 + Math.random() * 1.5, life: 1 };
+          nextShot = t + 4000 + Math.random() * 7000;
+        }
+        if (shot) {
+          const g = ctx.createLinearGradient(shot.x, shot.y, shot.x - shot.vx * 14, shot.y - shot.vy * 14);
+          g.addColorStop(0, 'rgba(255,255,255,' + shot.life + ')');
+          g.addColorStop(1, 'rgba(165,180,252,0)');
+          ctx.globalAlpha = 1;
+          ctx.strokeStyle = g;
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(shot.x, shot.y);
+          ctx.lineTo(shot.x - shot.vx * 14, shot.y - shot.vy * 14);
+          ctx.stroke();
+          shot.x += shot.vx;
+          shot.y += shot.vy;
+          shot.life -= 0.012;
+          if (shot.life <= 0 || shot.x < -50 || shot.y > h + 50) shot = null;
+        }
+      }
+      ctx.globalAlpha = 1;
+      if (!still && !document.hidden) requestAnimationFrame(frame);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && !still && layer.isConnected) requestAnimationFrame(frame); });
+    requestAnimationFrame(frame);
+  }
+
   function startEmbers(canvas, layer) {
     const ctx = canvas.getContext('2d');
     const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -603,6 +713,8 @@
     viewerCard.classList.toggle('frame-lite-annual', c.frame === 'lite_annual');
     viewerCard.classList.toggle('frame-staff', c.frame === 'staff');
     viewerCard.classList.toggle('frame-owner', c.frame === 'owner');
+    viewerCard.classList.toggle('frame-ember', c.frame === 'ember');
+    viewerCard.classList.toggle('frame-midnight', c.frame === 'midnight');
     const oldTag = viewerCard.querySelector('.frame-tag');
     if (oldTag) oldTag.remove();
     if (c.frame === 'staff' || c.frame === 'owner') {
@@ -613,6 +725,12 @@
     }
     setBgLayer('aurora-bg', 'bg-staff', c.background === 'staff_aurora', function (layer) {
       layer.innerHTML = '<i></i><i></i><i></i>';
+    });
+    setBgLayer('lights-bg', 'bg-lights', c.background === 'xmas_lights', buildLights);
+    setBgLayer('starfield-bg', 'bg-starfield', c.background === 'starfield', function (layer) {
+      const canvas = el('canvas');
+      layer.appendChild(canvas);
+      startStars(canvas, layer);
     });
     setBgLayer('crown-bg', 'bg-owner', c.background === 'owner_gold', function (layer) {
       const canvas = el('canvas');

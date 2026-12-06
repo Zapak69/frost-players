@@ -2708,3 +2708,218 @@ body.bg-owner .topo-bg {
   font-weight: 700;
   letter-spacing: 0.4px;
 }
+
+.viewer-card.frame-ember,
+.viewer-card.frame-midnight {
+  overflow: visible;
+  border-color: transparent;
+}
+
+.viewer-card.frame-ember {
+  background: radial-gradient(circle at 50% 75%, rgba(255,80,20,0.18), transparent 62%), linear-gradient(180deg, rgba(30,12,10,0.96), rgba(14,6,5,0.98));
+  animation: ember-glow 3.2s ease-in-out infinite;
+}
+
+.viewer-card.frame-midnight {
+  background: radial-gradient(circle at 50% 28%, rgba(129,140,248,0.16), transparent 62%), linear-gradient(180deg, rgba(14,14,34,0.96), rgba(7,7,18,0.98));
+  box-shadow: 0 26px 70px -30px rgba(99,102,241,0.65);
+}
+
+.viewer-card.frame-ember canvas,
+.viewer-card.frame-midnight canvas {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+
+.viewer-card.frame-ember::before,
+.viewer-card.frame-midnight::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: calc(var(--radius-lg) + 2px);
+  padding: 2px;
+  background: linear-gradient(120deg, #ff2d55, #ff6a00, #ffb347, #ff3b1f, #ff2d55);
+  background-size: 300% 300%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: frame-flow 4s linear infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.viewer-card.frame-midnight::before {
+  background: linear-gradient(120deg, #6366f1, #c7d2fe, #312e81, #a5b4fc, #6366f1);
+  background-size: 300% 300%;
+  animation-duration: 9s;
+}
+
+@keyframes ember-glow {
+  0%, 100% { box-shadow: 0 26px 70px -30px rgba(255,70,20,0.6); }
+  50% { box-shadow: 0 26px 80px -24px rgba(255,110,30,0.85); }
+}
+
+.lights-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(50% 40% at 15% 0%, rgba(220,38,38,0.14), transparent 70%),
+    radial-gradient(50% 40% at 85% 0%, rgba(22,163,74,0.13), transparent 70%),
+    radial-gradient(60% 40% at 50% 110%, rgba(250,204,21,0.07), transparent 70%),
+    linear-gradient(180deg, #07090c 0%, #0b0f0d 60%, #0e1210 100%);
+}
+
+.lights-bg svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 100%;
+  height: 120px;
+}
+
+.lights-bg .bulb {
+  position: absolute;
+  width: 9px;
+  height: 14px;
+  margin-left: -4.5px;
+  border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
+  background: var(--c);
+  box-shadow: 0 0 10px 2px var(--c), 0 0 26px 6px var(--g);
+  animation: bulb-blink var(--d) ease-in-out infinite;
+  animation-delay: var(--t);
+}
+
+.lights-bg .bulb::before {
+  content: '';
+  position: absolute;
+  left: 1.5px;
+  top: -4px;
+  width: 6px;
+  height: 5px;
+  border-radius: 1px;
+  background: #3a3f3b;
+}
+
+.lights-bg .bokeh {
+  position: absolute;
+  border-radius: 50%;
+  background: var(--c);
+  filter: blur(18px);
+  opacity: 0.1;
+  animation: bokeh-float var(--d) ease-in-out infinite alternate;
+}
+
+@keyframes bulb-blink {
+  0%, 100% { opacity: 1; }
+  45% { opacity: 1; }
+  55% { opacity: 0.25; box-shadow: 0 0 4px 0 var(--c); }
+  70% { opacity: 1; }
+}
+
+@keyframes bokeh-float {
+  from { transform: translate3d(0, 0, 0); }
+  to { transform: translate3d(30px, -40px, 0); }
+}
+
+.starfield-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background:
+    radial-gradient(70% 50% at 80% 10%, rgba(99,102,241,0.16), transparent 70%),
+    radial-gradient(60% 50% at 10% 90%, rgba(168,85,247,0.1), transparent 70%),
+    linear-gradient(180deg, #04040c 0%, #070718 60%, #0a0a20 100%);
+}
+
+.starfield-bg canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+body.bg-lights .topo-bg,
+body.bg-starfield .topo-bg {
+  display: none;
+}
+
+.style-preview.is-frame-ember {
+  background: #160907;
+}
+
+.style-preview.is-frame-midnight {
+  background: #0b0b1c;
+}
+
+.style-preview.is-frame-ember::before,
+.style-preview.is-frame-midnight::before {
+  content: '';
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  top: 10px;
+  bottom: 8px;
+  border-radius: 6px;
+  padding: 2px;
+  background: linear-gradient(120deg, #ff2d55, #ff6a00, #ffb347, #ff3b1f, #ff2d55);
+  background-size: 300% 300%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: frame-flow 4s linear infinite;
+}
+
+.style-preview.is-frame-midnight::before {
+  background: linear-gradient(120deg, #6366f1, #c7d2fe, #312e81, #a5b4fc, #6366f1);
+  background-size: 300% 300%;
+  animation-duration: 9s;
+}
+
+.style-preview.is-bg-xmas_lights {
+  background: linear-gradient(180deg, #07090c, #0e1210);
+}
+
+.style-preview.is-bg-xmas_lights::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(3px 4px at 12% 30%, #ef4444, transparent),
+    radial-gradient(3px 4px at 30% 40%, #facc15, transparent),
+    radial-gradient(3px 4px at 48% 34%, #22c55e, transparent),
+    radial-gradient(3px 4px at 66% 42%, #3b82f6, transparent),
+    radial-gradient(3px 4px at 84% 32%, #ef4444, transparent),
+    radial-gradient(14px 10px at 12% 30%, rgba(239,68,68,0.45), transparent),
+    radial-gradient(14px 10px at 30% 40%, rgba(250,204,21,0.4), transparent),
+    radial-gradient(14px 10px at 48% 34%, rgba(34,197,94,0.4), transparent),
+    radial-gradient(14px 10px at 66% 42%, rgba(59,130,246,0.4), transparent),
+    radial-gradient(14px 10px at 84% 32%, rgba(239,68,68,0.45), transparent);
+}
+
+.style-preview.is-bg-starfield {
+  background:
+    radial-gradient(1px 1px at 15% 25%, #fff, transparent),
+    radial-gradient(1.4px 1.4px at 38% 60%, #c7d2fe, transparent),
+    radial-gradient(1px 1px at 55% 20%, #fff, transparent),
+    radial-gradient(1.6px 1.6px at 72% 70%, #fff, transparent),
+    radial-gradient(1px 1px at 88% 35%, #a5b4fc, transparent),
+    radial-gradient(1px 1px at 25% 80%, #fff, transparent),
+    radial-gradient(80% 70% at 80% 0%, rgba(99,102,241,0.3), transparent 70%),
+    linear-gradient(180deg, #04040c, #0a0a20);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewer-card.frame-ember,
+  .viewer-card.frame-ember::before,
+  .viewer-card.frame-midnight::before,
+  .lights-bg .bulb,
+  .lights-bg .bokeh {
+    animation: none;
+  }
+}
