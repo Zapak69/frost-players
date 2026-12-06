@@ -31,7 +31,11 @@
     tiktok: { label: 'TikTok', placeholder: 'tiktok.com/@name', hosts: ['tiktok.com', 'www.tiktok.com', 'm.tiktok.com'], re: /^\/(@[A-Za-z0-9_.]{2,24})\/?$/, icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h3a4 4 0 0 0 4 4v3a7 7 0 0 1-4-1.3V15a6 6 0 1 1-6-6v3.2A2.8 2.8 0 1 0 14 15z" fill="currentColor"/></svg>' },
     kick: { label: 'Kick', placeholder: 'kick.com/name', hosts: ['kick.com', 'www.kick.com'], re: /^\/([A-Za-z0-9_-]{3,25})\/?$/, icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5v5h2V6h2V3h7v6h-2v2h-2v2h2v2h2v6h-7v-3h-2v-2H9v5H4z" fill="currentColor"/></svg>' }
   };
-  const EDIT_TABS = [{ id: 'privacy', label: 'Privacy' }, { id: 'links', label: 'Linked Accounts' }, { id: 'friends', label: 'Friends' }];
+  const EDIT_TABS = [{ id: 'privacy', label: 'Privacy' }, { id: 'style', label: 'Style' }, { id: 'links', label: 'Linked Accounts' }, { id: 'friends', label: 'Friends' }];
+  const COSMETICS = {
+    frame: [{ id: 'winter_2026', name: 'Winter 2026', sub: 'Advent calendar, day 8' }],
+    background: [{ id: 'snow_2026', name: 'Snowfall', sub: 'Advent calendar, day 17' }]
+  };
   const FRIEND_NAME_COLORS = [0x55FF55, 0x55FFFF, 0x4FC8F8, 0xFFFF55, 0xFFAA00, 0xFF5555, 0xFF55FF, 0xFFFFFF];
   const CREATOR_TIERS = {
     media: { label: 'MEDIA', title: 'FrostClient Media creator', sub: 'Makes content with Frost' },
@@ -800,6 +804,13 @@
     privacy.appendChild(status);
     privacy.appendChild(el('div', 'settings-list'));
     panels.privacy.appendChild(privacy);
+    const style = el('div', 'modal-section style-section');
+    style.appendChild(el('p', 'modal-hint', 'Pick how your profile looks. New styles come from events like the Advent calendar.'));
+    const styleStatus = el('p', 'settings-status style-status');
+    styleStatus.setAttribute('role', 'status');
+    style.appendChild(styleStatus);
+    style.appendChild(el('div', 'style-body'));
+    panels.style.appendChild(style);
     const friendsBox = el('div', 'modal-section friend-settings');
     friendsBox.appendChild(el('p', 'modal-hint', 'The same settings as in game. Changes sync to FrostClient right away.'));
     const friendsStatus = el('p', 'settings-status friend-settings-status');
@@ -845,6 +856,7 @@
     if (!editData) return;
     const overlay = buildEditModal();
     renderSettings(editData);
+    renderStyle(editData);
     fillLinks();
     setSettingsStatus('', '');
     setFriendStatus('', '');
@@ -909,6 +921,54 @@
         });
       });
       list.appendChild(row);
+    });
+  }
+
+  function renderStyle(data) {
+    const body = editModal.querySelector('.style-body');
+    const status = editModal.querySelector('.style-status');
+    body.innerHTML = '';
+    const state = (data && data.cosmetics) || { owned: { frame: [], background: [] }, frame: null, background: null };
+    [['frame', 'Profile frame'], ['background', 'Background']].forEach(function (pair) {
+      const key = pair[0];
+      const group = el('div', 'style-group');
+      group.appendChild(el('h3', 'style-group-title', pair[1]));
+      const grid = el('div', 'style-options');
+      const owned = (state.owned && state.owned[key]) || [];
+      const options = [{ id: null, name: 'None', sub: 'Default look' }].concat(COSMETICS[key]);
+      options.forEach(function (opt) {
+        const has = opt.id === null || owned.indexOf(opt.id) !== -1;
+        const btn = el('button', 'style-option' + (state[key] === opt.id || (!state[key] && opt.id === null) ? ' is-active' : ''));
+        btn.type = 'button';
+        btn.disabled = !has;
+        const preview = el('div', 'style-preview ' + (opt.id === null ? 'is-none' : key === 'frame' ? 'is-frame-winter' : 'is-bg-snow'));
+        if (opt.id === null) preview.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m6.5 17.5 11-11"/></svg>';
+        btn.appendChild(preview);
+        btn.appendChild(el('span', 'style-name', opt.name));
+        btn.appendChild(el('span', 'style-sub', has ? opt.sub : 'From the Advent calendar'));
+        btn.setAttribute('aria-pressed', btn.classList.contains('is-active') ? 'true' : 'false');
+        btn.addEventListener('click', function () {
+          if (btn.classList.contains('is-active')) return;
+          const patch = {};
+          patch[key] = opt.id;
+          status.className = 'settings-status style-status';
+          status.textContent = 'Saving...';
+          auth.saveCosmetics(patch).then(function (res) {
+            editData = res;
+            renderStyle(res);
+            applyCosmetics({ frame: res.cosmetics.frame, background: res.cosmetics.background });
+            const s2 = editModal.querySelector('.style-status');
+            s2.className = 'settings-status style-status is-ok';
+            s2.textContent = 'Saved. Visitors see the change after a reload.';
+          }).catch(function () {
+            status.className = 'settings-status style-status is-error';
+            status.textContent = "Couldn't save. Check your connection and try again.";
+          });
+        });
+        grid.appendChild(btn);
+      });
+      group.appendChild(grid);
+      body.appendChild(group);
     });
   }
 
