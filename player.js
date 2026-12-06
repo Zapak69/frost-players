@@ -36,12 +36,16 @@
     frame: [
       { id: 'winter_2026', name: 'Winter 2026', sub: 'Advent calendar, day 8', lock: 'From the Advent calendar' },
       { id: 'lite', name: 'Lite', sub: 'FrostClient Lite', lock: 'Requires Lite' },
-      { id: 'lite_annual', name: 'Lite Gold', sub: 'Yearly Lite', lock: 'Requires yearly Lite' }
+      { id: 'lite_annual', name: 'Lite Gold', sub: 'Yearly Lite', lock: 'Requires yearly Lite' },
+      { id: 'staff', name: 'Staff', sub: 'Frost staff team', lock: 'Staff team only', hideLocked: true },
+      { id: 'owner', name: 'Owner', sub: 'Frost owner', lock: 'Owner only', hideLocked: true }
     ],
     background: [
       { id: 'snow_2026', name: 'Snowfall', sub: 'Advent calendar, day 17', lock: 'From the Advent calendar' },
       { id: 'lite_bolts', name: 'Lite Bolts', sub: 'FrostClient Lite', lock: 'Requires Lite' },
-      { id: 'lite_bolts_gold', name: 'Gold Bolts', sub: 'Yearly Lite', lock: 'Requires yearly Lite' }
+      { id: 'lite_bolts_gold', name: 'Gold Bolts', sub: 'Yearly Lite', lock: 'Requires yearly Lite' },
+      { id: 'staff_aurora', name: 'Aurora', sub: 'Frost staff team', lock: 'Staff team only', hideLocked: true },
+      { id: 'owner_gold', name: 'Golden Crown', sub: 'Frost owner', lock: 'Owner only', hideLocked: true }
     ]
   };
   const FRIEND_NAME_COLORS = [0x55FF55, 0x55FFFF, 0x4FC8F8, 0xFFFF55, 0xFFAA00, 0xFF5555, 0xFF55FF, 0xFFFFFF];
@@ -530,11 +534,91 @@
     viewerCard.appendChild(svg);
   }
 
+  function setBgLayer(cls, bodyCls, on, build) {
+    document.body.classList.toggle(bodyCls, on);
+    let layer = document.querySelector('.' + cls);
+    if (on && !layer) {
+      layer = el('div', cls);
+      layer.setAttribute('aria-hidden', 'true');
+      const topo = document.querySelector('.topo-bg');
+      if (topo && topo.parentNode) topo.parentNode.insertBefore(layer, topo.nextSibling);
+      else document.body.insertBefore(layer, document.body.firstChild);
+      build(layer);
+    } else if (!on && layer) {
+      layer.remove();
+    }
+  }
+
+  function startEmbers(canvas, layer) {
+    const ctx = canvas.getContext('2d');
+    const still = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let parts = [];
+    let w = 0;
+    let h = 0;
+    function resize() {
+      const dpr = window.devicePixelRatio || 1;
+      w = window.innerWidth;
+      h = window.innerHeight;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const count = Math.round(Math.min(90, (w * h) / 16000));
+      parts = Array.from({ length: count }, function () {
+        const z = Math.random();
+        return { x: Math.random() * w, y: Math.random() * h, r: 0.6 + z * 1.8, v: 0.15 + z * 0.45, p: Math.random() * 6.28, z: z };
+      });
+    }
+    function frame(now) {
+      if (!layer.isConnected) return;
+      ctx.clearRect(0, 0, w, h);
+      for (const f of parts) {
+        const tw = 0.55 + Math.sin((now || 0) * 0.002 + f.p * 3) * 0.45;
+        ctx.globalAlpha = (0.25 + f.z * 0.55) * tw;
+        ctx.fillStyle = f.z > 0.6 ? '#ffe28a' : '#ffb020';
+        ctx.shadowColor = '#ffc940';
+        ctx.shadowBlur = 6 * f.z;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fill();
+        if (still) continue;
+        f.p += 0.008;
+        f.y -= f.v;
+        f.x += Math.sin(f.p) * 0.25;
+        if (f.y < -6) { f.y = h + 6; f.x = Math.random() * w; }
+      }
+      ctx.globalAlpha = 1;
+      ctx.shadowBlur = 0;
+      if (!still && !document.hidden) requestAnimationFrame(frame);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+    document.addEventListener('visibilitychange', function () { if (!document.hidden && !still && layer.isConnected) requestAnimationFrame(frame); });
+    requestAnimationFrame(frame);
+  }
+
   function applyCosmetics(cosmetics) {
     const c = cosmetics || {};
     viewerCard.classList.toggle('frame-winter', c.frame === 'winter_2026');
     viewerCard.classList.toggle('frame-lite', c.frame === 'lite');
     viewerCard.classList.toggle('frame-lite-annual', c.frame === 'lite_annual');
+    viewerCard.classList.toggle('frame-staff', c.frame === 'staff');
+    viewerCard.classList.toggle('frame-owner', c.frame === 'owner');
+    const oldTag = viewerCard.querySelector('.frame-tag');
+    if (oldTag) oldTag.remove();
+    if (c.frame === 'staff' || c.frame === 'owner') {
+      const tag = el('span', 'frame-tag frame-tag--' + c.frame);
+      tag.innerHTML = c.frame === 'owner' ? ICON_CROWN : ICON_SHIELD;
+      tag.appendChild(document.createTextNode(c.frame === 'owner' ? 'OWNER' : 'STAFF'));
+      viewerCard.appendChild(tag);
+    }
+    setBgLayer('aurora-bg', 'bg-staff', c.background === 'staff_aurora', function (layer) {
+      layer.innerHTML = '<i></i><i></i><i></i>';
+    });
+    setBgLayer('crown-bg', 'bg-owner', c.background === 'owner_gold', function (layer) {
+      const canvas = el('canvas');
+      layer.appendChild(canvas);
+      startEmbers(canvas, layer);
+    });
     const liteBg = c.background === 'lite_bolts' || c.background === 'lite_bolts_gold';
     document.body.classList.toggle('bg-lite', liteBg);
     let liteLayer = document.querySelector('.lite-bg');
@@ -1077,6 +1161,7 @@
       const options = [{ id: null, name: 'None', sub: 'Default look' }].concat(COSMETICS[key]);
       options.forEach(function (opt) {
         const has = opt.id === null || owned.indexOf(opt.id) !== -1;
+        if (!has && opt.hideLocked) return;
         const btn = el('button', 'style-option' + (state[key] === opt.id || (!state[key] && opt.id === null) ? ' is-active' : ''));
         btn.type = 'button';
         btn.disabled = !has;
