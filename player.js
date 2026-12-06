@@ -31,7 +31,7 @@
     tiktok: { label: 'TikTok', placeholder: 'tiktok.com/@name', hosts: ['tiktok.com', 'www.tiktok.com', 'm.tiktok.com'], re: /^\/(@[A-Za-z0-9_.]{2,24})\/?$/, icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3h3a4 4 0 0 0 4 4v3a7 7 0 0 1-4-1.3V15a6 6 0 1 1-6-6v3.2A2.8 2.8 0 1 0 14 15z" fill="currentColor"/></svg>' },
     kick: { label: 'Kick', placeholder: 'kick.com/name', hosts: ['kick.com', 'www.kick.com'], re: /^\/([A-Za-z0-9_-]{3,25})\/?$/, icon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h5v5h2V6h2V3h7v6h-2v2h-2v2h2v2h2v6h-7v-3h-2v-2H9v5H4z" fill="currentColor"/></svg>' }
   };
-  const EDIT_TABS = [{ id: 'privacy', label: 'Privacy' }, { id: 'style', label: 'Style' }, { id: 'links', label: 'Linked Accounts' }, { id: 'friends', label: 'Friends' }];
+  const EDIT_TABS = [{ id: 'privacy', label: 'Privacy' }, { id: 'style', label: 'Style' }, { id: 'minecraft', label: 'Minecraft' }, { id: 'links', label: 'Socials' }, { id: 'friends', label: 'Friends' }];
   const COSMETICS = {
     frame: [
       { id: 'winter_2026', name: 'Winter 2026', sub: 'Advent calendar, day 8', lock: 'From the Advent calendar' },
@@ -1034,6 +1034,13 @@
     style.appendChild(styleStatus);
     style.appendChild(el('div', 'style-body'));
     panels.style.appendChild(style);
+    const mc = el('div', 'modal-section mc-section');
+    mc.appendChild(el('p', 'modal-hint', 'Pick your main Minecraft account. Links to your Discord ID open this account, and it is listed first on your profile.'));
+    const mcStatus = el('p', 'settings-status mc-status');
+    mcStatus.setAttribute('role', 'status');
+    mc.appendChild(mcStatus);
+    mc.appendChild(el('div', 'mc-accounts'));
+    panels.minecraft.appendChild(mc);
     const friendsBox = el('div', 'modal-section friend-settings');
     friendsBox.appendChild(el('p', 'modal-hint', 'The same settings as in game. Changes sync to FrostClient right away.'));
     const friendsStatus = el('p', 'settings-status friend-settings-status');
@@ -1080,6 +1087,7 @@
     const overlay = buildEditModal();
     renderSettings(editData);
     renderStyle(editData);
+    renderMinecraft(editData);
     fillLinks();
     setSettingsStatus('', '');
     setFriendStatus('', '');
@@ -1145,6 +1153,49 @@
       });
       list.appendChild(row);
     });
+  }
+
+  function renderMinecraft(data) {
+    const list = editModal.querySelector('.mc-accounts');
+    const status = editModal.querySelector('.mc-status');
+    list.innerHTML = '';
+    const linked = (data && data.linked) || [];
+    if (!linked.length) {
+      list.appendChild(el('p', 'modal-hint', 'No Minecraft account is linked yet. Sign in to the FrostClient launcher with this Discord account and play once.'));
+      return;
+    }
+    linked.forEach(function (acc) {
+      const main = acc.uuid === data.mainAccount;
+      const btn = el('button', 'mc-account' + (main ? ' is-main' : ''));
+      btn.type = 'button';
+      btn.setAttribute('aria-pressed', main ? 'true' : 'false');
+      const img = el('img');
+      img.src = 'https://mc-heads.net/avatar/' + encodeURIComponent(acc.uuid) + '/64';
+      img.alt = '';
+      btn.appendChild(img);
+      const text = el('span', 'mc-account-text');
+      text.appendChild(el('span', 'mc-account-name', acc.name));
+      text.appendChild(el('span', 'mc-account-sub', acc.playtimeMs > 0 ? formatPlaytime(acc.playtimeMs) + ' played' : 'No playtime yet'));
+      btn.appendChild(text);
+      btn.appendChild(el('span', 'mc-account-tag', main ? 'MAIN' : 'Set as main'));
+      btn.addEventListener('click', function () {
+        if (main) return;
+        status.className = 'settings-status mc-status';
+        status.textContent = 'Saving...';
+        auth.saveMainAccount(acc.uuid).then(function (res) {
+          editData = res;
+          renderMinecraft(res);
+          const s2 = editModal.querySelector('.mc-status');
+          s2.className = 'settings-status mc-status is-ok';
+          s2.textContent = acc.name + ' is now your main account.';
+        }).catch(function () {
+          status.className = 'settings-status mc-status is-error';
+          status.textContent = "Couldn't save. Check your connection and try again.";
+        });
+      });
+      list.appendChild(btn);
+    });
+    if (linked.length === 1) list.appendChild(el('p', 'modal-hint', 'Only one Minecraft account is linked to your Discord.'));
   }
 
   function renderStyle(data) {

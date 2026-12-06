@@ -2167,8 +2167,8 @@ body.bg-snow .topo-bg {
 }
 
 .viewer-card.frame-lite-annual {
-  background: radial-gradient(circle at 50% 32%, rgba(255,201,77,0.14), transparent 62%), linear-gradient(180deg, rgba(36,20,30,0.95), rgba(18,12,16,0.98));
-  box-shadow: 0 26px 70px -30px rgba(255,170,120,0.6);
+  background: radial-gradient(circle at 50% 32%, rgba(255,190,40,0.15), transparent 62%), linear-gradient(180deg, rgba(36,26,12,0.95), rgba(18,13,6,0.98));
+  box-shadow: 0 26px 70px -30px rgba(255,160,20,0.65);
 }
 
 .viewer-card.frame-lite canvas,
@@ -2196,7 +2196,7 @@ body.bg-snow .topo-bg {
 }
 
 .viewer-card.frame-lite-annual::before {
-  background: linear-gradient(120deg, #ff5fd2, #ffc94d, #ff8ae0, #ffd877, #ff5fd2);
+  background: linear-gradient(120deg, #ff9f0a, #ffd60a, #ff7a00, #ffe680, #ff9f0a);
   background-size: 300% 300%;
 }
 
@@ -2281,7 +2281,7 @@ body.bg-lite .topo-bg {
 }
 
 .style-preview.is-frame-lite_annual::before {
-  background: linear-gradient(120deg, #ff5fd2, #ffc94d, #ff8ae0, #ffd877, #ff5fd2);
+  background: linear-gradient(120deg, #ff9f0a, #ffd60a, #ff7a00, #ffe680, #ff9f0a);
   background-size: 300% 300%;
 }
 
@@ -2626,4 +2626,85 @@ body.bg-owner .topo-bg {
   margin-right: -6px;
   padding-right: 6px;
   scrollbar-width: thin;
+}
+
+.mc-accounts {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mc-account {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+
+.mc-account:hover {
+  border-color: var(--border-strong);
+}
+
+.mc-account.is-main {
+  border-color: var(--frost-blue);
+  box-shadow: 0 0 0 1px var(--frost-blue) inset;
+  cursor: default;
+}
+
+.mc-account:focus-visible {
+  outline: 2px solid var(--frost-blue);
+  outline-offset: 2px;
+}
+
+.mc-account img {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  image-rendering: pixelated;
+  background: var(--surface2);
+}
+
+.mc-account-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.mc-account-name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mc-account-sub {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.mc-account-tag {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  color: #06121a;
+  background: var(--frost-blue);
+}
+
+.mc-account:not(.is-main) .mc-account-tag {
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  font-weight: 700;
+  letter-spacing: 0.4px;
 }
