@@ -5,7 +5,7 @@
   const DEFAULT_CAPE = { id: 'default', name: 'Default', file: 'default.png', animated: false, mature: false };
   const ANIM_W = 512;
   const ANIM_H = 256;
-  const ANIM_MAX_FRAMES = 120;
+  const ANIM_MAX_FRAMES = 300;
   const ICON_LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
   const ICON_USER_X = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="m17 8 5 5M22 8l-5 5"/></svg>';
   const ICON_ALERT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>';
@@ -34,22 +34,22 @@
   const EDIT_TABS = [{ id: 'privacy', label: 'Privacy' }, { id: 'style', label: 'Style' }, { id: 'minecraft', label: 'Minecraft' }, { id: 'links', label: 'Socials' }, { id: 'friends', label: 'Friends' }];
   const COSMETICS = {
     frame: [
-      { id: 'ember', name: 'Ember', sub: 'Advent calendar, day 7', lock: 'From the Advent calendar' },
-      { id: 'winter_2026', name: 'Winter 2026', sub: 'Advent calendar, day 8', lock: 'From the Advent calendar' },
-      { id: 'midnight', name: 'Midnight', sub: 'Advent calendar, day 22', lock: 'From the Advent calendar' },
+      { id: 'ember', name: 'Ember' },
+      { id: 'winter_2026', name: 'Winter 2026', hideLocked: true },
+      { id: 'midnight', name: 'Midnight' },
       { id: 'lite', name: 'Lite', sub: 'FrostClient Lite', lock: 'Requires Lite' },
       { id: 'lite_annual', name: 'Lite Gold', sub: 'Yearly Lite', lock: 'Requires yearly Lite' },
-      { id: 'staff', name: 'Staff', sub: 'Frost staff team', lock: 'Staff team only', hideLocked: true },
-      { id: 'owner', name: 'Owner', sub: 'Frost owner', lock: 'Owner only', hideLocked: true }
+      { id: 'staff', name: 'Staff', hideLocked: true },
+      { id: 'owner', name: 'Owner', hideLocked: true }
     ],
     background: [
-      { id: 'xmas_lights', name: 'Christmas Lights', sub: 'Advent calendar, day 16', lock: 'From the Advent calendar' },
-      { id: 'snow_2026', name: 'Snowfall', sub: 'Advent calendar, day 17', lock: 'From the Advent calendar' },
-      { id: 'starfield', name: 'Starfield', sub: 'Advent calendar, day 22', lock: 'From the Advent calendar' },
+      { id: 'xmas_lights', name: 'Christmas Lights', hideLocked: true },
+      { id: 'snow_2026', name: 'Snowfall', hideLocked: true },
+      { id: 'starfield', name: 'Starfield' },
       { id: 'lite_bolts', name: 'Lite Bolts', sub: 'FrostClient Lite', lock: 'Requires Lite' },
       { id: 'lite_bolts_gold', name: 'Gold Bolts', sub: 'Yearly Lite', lock: 'Requires yearly Lite' },
-      { id: 'staff_aurora', name: 'Aurora', sub: 'Frost staff team', lock: 'Staff team only', hideLocked: true },
-      { id: 'owner_gold', name: 'Golden Crown', sub: 'Frost owner', lock: 'Owner only', hideLocked: true }
+      { id: 'staff_aurora', name: 'Aurora', hideLocked: true },
+      { id: 'owner_gold', name: 'Golden Crown', hideLocked: true }
     ]
   };
   const FRIEND_NAME_COLORS = [0x55FF55, 0x55FFFF, 0x4FC8F8, 0xFFFF55, 0xFFAA00, 0xFF5555, 0xFF55FF, 0xFFFFFF];
@@ -137,49 +137,100 @@
     }
   }
 
-  function drawCapeFrame(canvas) {
-    try {
-      const ctx = viewer.capeCanvas.getContext('2d');
-      ctx.clearRect(0, 0, viewer.capeCanvas.width, viewer.capeCanvas.height);
-      ctx.drawImage(canvas, 0, 0, viewer.capeCanvas.width, viewer.capeCanvas.height);
-      if (viewer.capeTexture) viewer.capeTexture.needsUpdate = true;
-    } catch (err) {}
+  function useAnimCanvas() {
+    const canvas = document.createElement('canvas');
+    canvas.width = ANIM_W;
+    canvas.height = ANIM_H;
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+    try { ctx.drawImage(viewer.capeCanvas, 0, 0, ANIM_W, ANIM_H); } catch (err) {}
+    viewer.capeCanvas = canvas;
+    viewer.recreateCapeTexture();
+    return ctx;
   }
 
   function animateCape(url) {
     if (!window.FrostGif) return;
-    const frames = [];
-    let done = false;
-    let idx = 0;
-    let started = false;
-    function step() {
-      if (idx >= frames.length) {
-        if (done && frames.length > 1) idx = 0;
-        else {
-          animTimer = setTimeout(step, 40);
-          return;
+    let ctx = null;
+    function draw(img) {
+      if (!ctx) ctx = useAnimCanvas();
+      ctx.clearRect(0, 0, ANIM_W, ANIM_H);
+      ctx.drawImage(img, 0, 0, ANIM_W, ANIM_H);
+      if (viewer.capeTexture) viewer.capeTexture.needsUpdate = true;
+    }
+    function wait(ms) {
+      return new Promise(function (resolve) { animTimer = setTimeout(resolve, Math.max(0, ms)); });
+    }
+    async function stream(buffer) {
+      const decoder = new ImageDecoder({ data: buffer, type: 'image/gif' });
+      await decoder.tracks.ready;
+      await decoder.completed;
+      const track = decoder.tracks.selectedTrack;
+      const count = track ? track.frameCount : 0;
+      if (count < 2) { decoder.close(); return true; }
+      let i = 0;
+      let next = decoder.decode({ frameIndex: 0 });
+      let due = performance.now();
+      while (viewerCard.isConnected) {
+        const result = await next;
+        const img = result.image;
+        const delay = window.FrostGif.frameDelay(img.duration ? img.duration / 1000 : 100);
+        if (document.hidden) {
+          img.close();
+          await new Promise(function (resolve) { document.addEventListener('visibilitychange', resolve, { once: true }); });
+          due = performance.now();
+          next = decoder.decode({ frameIndex: i });
+          continue;
         }
+        draw(img);
+        img.close();
+        i = (i + 1) % count;
+        next = decoder.decode({ frameIndex: i });
+        due += delay;
+        const now = performance.now();
+        if (due < now - 250) due = now;
+        await wait(due - now);
       }
-      const frame = frames[idx++];
-      drawCapeFrame(frame.canvas);
-      animTimer = setTimeout(step, frame.delay);
+      decoder.close();
+      return true;
+    }
+    function cached(buffer) {
+      const frames = [];
+      let done = false;
+      let idx = 0;
+      let started = false;
+      let due = 0;
+      function step() {
+        if (idx >= frames.length) {
+          if (done && frames.length > 1) idx = 0;
+          else {
+            animTimer = setTimeout(step, 20);
+            return;
+          }
+        }
+        const frame = frames[idx++];
+        draw(frame.canvas);
+        const now = performance.now();
+        due = Math.max(due + frame.delay, now - 250);
+        animTimer = setTimeout(step, Math.max(0, due - now));
+      }
+      return window.FrostGif.decode(buffer, { width: 384, height: 192, maxFrames: ANIM_MAX_FRAMES }, function (frame) {
+        frames.push(frame);
+        if (!started && frames.length >= 2) {
+          started = true;
+          due = performance.now();
+          step();
+        }
+      }).then(function () { done = true; }, function () { done = true; });
     }
     fetch(url).then(function (r) {
       if (!r.ok) throw new Error('http_' + r.status);
       return r.arrayBuffer();
     }).then(function (buffer) {
-      return window.FrostGif.decode(buffer, { width: ANIM_W, height: ANIM_H, maxFrames: ANIM_MAX_FRAMES }, function (frame) {
-        frames.push(frame);
-        if (!started && frames.length >= 2) {
-          started = true;
-          step();
-        }
-      });
-    }).then(function () {
-        done = true;
-    }).catch(function () {
-        done = true;
-    });
+      if (typeof ImageDecoder === 'undefined') return cached(buffer);
+      return stream(buffer.slice(0)).catch(function () { return cached(buffer); });
+    }).catch(function () {});
   }
 
   function loadCape(cape) {
@@ -202,12 +253,17 @@
         canvas: canvas,
         width: Math.round(rect.width) || 400,
         height: Math.round(rect.height) || 500,
-        zoom: 0.85
+        zoom: 0.85,
+        pixelRatio: Math.min(window.devicePixelRatio || 1, 2)
       });
     } catch (err) {
       canvas.remove();
       return;
     }
+    let viewerVisible = true;
+    const syncPaused = function () { viewer.renderPaused = !viewerVisible || document.hidden; };
+    if (window.IntersectionObserver) new IntersectionObserver(function (entries) { viewerVisible = entries[entries.length - 1].isIntersecting; syncPaused(); }).observe(viewerCard);
+    document.addEventListener('visibilitychange', syncPaused);
     viewer.controls.enableZoom = false;
     viewer.controls.enablePan = false;
     viewer.autoRotate = false;
@@ -413,7 +469,7 @@
     let w = 0;
     let h = 0;
     function resize() {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       w = window.innerWidth;
       h = window.innerHeight;
       canvas.width = w * dpr;
@@ -602,7 +658,7 @@
     let w = 0;
     let h = 0;
     function resize() {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       w = window.innerWidth;
       h = window.innerHeight;
       canvas.width = w * dpr;
@@ -666,7 +722,7 @@
     let w = 0;
     let h = 0;
     function resize() {
-      const dpr = window.devicePixelRatio || 1;
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.25);
       w = window.innerWidth;
       h = window.innerHeight;
       canvas.width = w * dpr;
@@ -1333,7 +1389,7 @@
       group.appendChild(el('h3', 'style-group-title', pair[1]));
       const grid = el('div', 'style-options');
       const owned = (state.owned && state.owned[key]) || [];
-      const options = [{ id: null, name: 'None', sub: 'Default look' }].concat(COSMETICS[key]);
+      const options = [{ id: null, name: 'None' }].concat(COSMETICS[key]);
       options.forEach(function (opt) {
         const has = opt.id === null || owned.indexOf(opt.id) !== -1;
         if (!has && opt.hideLocked) return;
@@ -1342,9 +1398,17 @@
         btn.disabled = !has;
         const preview = el('div', 'style-preview ' + (opt.id === null ? 'is-none' : (key === 'frame' ? 'is-frame-' : 'is-bg-') + opt.id));
         if (opt.id === null) preview.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m6.5 17.5 11-11"/></svg>';
+        if (!has) {
+          btn.classList.add('is-locked');
+          const lock = el('span', 'style-lock');
+          lock.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
+          preview.appendChild(lock);
+          btn.setAttribute('aria-label', opt.name + ' (locked)');
+        }
         btn.appendChild(preview);
         btn.appendChild(el('span', 'style-name', opt.name));
-        btn.appendChild(el('span', 'style-sub', has ? opt.sub : opt.lock));
+        const sub = has ? opt.sub : opt.lock;
+        if (sub) btn.appendChild(el('span', 'style-sub', sub));
         btn.setAttribute('aria-pressed', btn.classList.contains('is-active') ? 'true' : 'false');
         btn.addEventListener('click', function () {
           if (btn.classList.contains('is-active')) return;

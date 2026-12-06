@@ -2474,8 +2474,8 @@ body.bg-lite .topo-bg {
   border-radius: 50%;
   filter: blur(60px);
   opacity: 0.45;
-  mix-blend-mode: screen;
   animation: aurora-wave 22s ease-in-out infinite alternate;
+  will-change: transform;
 }
 
 .aurora-bg i:nth-child(1) { top: -8vh; background: linear-gradient(90deg, transparent, rgba(79,200,248,0.55), rgba(45,212,191,0.5), transparent); }
@@ -2717,7 +2717,19 @@ body.bg-owner .topo-bg {
 
 .viewer-card.frame-ember {
   background: radial-gradient(circle at 50% 75%, rgba(255,80,20,0.18), transparent 62%), linear-gradient(180deg, rgba(30,12,10,0.96), rgba(14,6,5,0.98));
+  box-shadow: 0 26px 70px -30px rgba(255,70,20,0.6);
+}
+
+.viewer-card.frame-ember::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+  box-shadow: 0 26px 80px -24px rgba(255,110,30,0.85);
+  opacity: 0;
+  pointer-events: none;
   animation: ember-glow 3.2s ease-in-out infinite;
+  will-change: opacity;
 }
 
 .viewer-card.frame-midnight {
@@ -2756,8 +2768,8 @@ body.bg-owner .topo-bg {
 }
 
 @keyframes ember-glow {
-  0%, 100% { box-shadow: 0 26px 70px -30px rgba(255,70,20,0.6); }
-  50% { box-shadow: 0 26px 80px -24px rgba(255,110,30,0.85); }
+  0%, 100% { opacity: 0; }
+  50% { opacity: 1; }
 }
 
 .lights-bg {
@@ -2788,9 +2800,22 @@ body.bg-owner .topo-bg {
   margin-left: -4.5px;
   border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%;
   background: var(--c);
-  box-shadow: 0 0 10px 2px var(--c), 0 0 26px 6px var(--g);
+  box-shadow: 0 0 8px 1px var(--c);
   animation: bulb-blink var(--d) ease-in-out infinite;
   animation-delay: var(--t);
+  will-change: opacity;
+}
+
+.lights-bg .bulb::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 54px;
+  height: 54px;
+  margin: -27px 0 0 -27px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--g) 0%, transparent 70%);
 }
 
 .lights-bg .bulb::before {
@@ -2807,16 +2832,16 @@ body.bg-owner .topo-bg {
 .lights-bg .bokeh {
   position: absolute;
   border-radius: 50%;
-  background: var(--c);
-  filter: blur(18px);
-  opacity: 0.1;
+  background: radial-gradient(circle, var(--c) 0%, transparent 68%);
+  opacity: 0.12;
   animation: bokeh-float var(--d) ease-in-out infinite alternate;
+  will-change: transform;
 }
 
 @keyframes bulb-blink {
   0%, 100% { opacity: 1; }
   45% { opacity: 1; }
-  55% { opacity: 0.25; box-shadow: 0 0 4px 0 var(--c); }
+  55% { opacity: 0.3; }
   70% { opacity: 1; }
 }
 
@@ -2915,11 +2940,45 @@ body.bg-starfield .topo-bg {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .viewer-card.frame-ember,
+  .viewer-card.frame-ember::after,
   .viewer-card.frame-ember::before,
   .viewer-card.frame-midnight::before,
   .lights-bg .bulb,
   .lights-bg .bokeh {
     animation: none;
   }
+}
+
+.style-option.is-locked:disabled {
+  opacity: 0.75;
+}
+
+.style-option.is-locked .style-name {
+  color: var(--muted);
+}
+
+.style-lock {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  background: rgba(6, 8, 12, 0.55);
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.style-lock svg {
+  width: 18px;
+  height: 18px;
+}
+
+body.bg-snow nav,
+body.bg-lite nav,
+body.bg-staff nav,
+body.bg-owner nav,
+body.bg-lights nav,
+body.bg-starfield nav {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(18,18,21,0.95);
 }

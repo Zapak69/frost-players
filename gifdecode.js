@@ -68,7 +68,7 @@
           dataEnd: pos,
           disposal: gce ? gce.disposal : 0,
           transparent: gce ? gce.transparent : -1,
-          delay: gce && gce.delay > 10 ? gce.delay : 100
+          delay: frameDelay(gce ? gce.delay : 0)
         });
         gce = null;
         continue;
@@ -185,6 +185,10 @@
     return rows;
   }
 
+  function frameDelay(ms) {
+    return ms > 10 ? ms : 100;
+  }
+
   function yieldToBrowser() {
     return new Promise(function (resolve) { setTimeout(resolve, 0); });
   }
@@ -244,7 +248,7 @@
         out.width = outW;
         out.height = outH;
         out.getContext('2d').drawImage(full, 0, 0, outW, outH);
-        onFrame({ canvas: out, delay: Math.max(30, pendingDelay) });
+        onFrame({ canvas: out, delay: pendingDelay });
         pendingDelay = 0;
       }
       await yieldToBrowser();
@@ -259,14 +263,19 @@
       const count = track ? track.frameCount : 0;
       if (count < 2) return;
       const step = Math.max(1, Math.ceil(count / maxFrames));
-      for (let i = 0; i < count; i += step) {
+      let pendingDelay = 0;
+      for (let i = 0; i < count; i++) {
         const result = await decoder.decode({ frameIndex: i });
         const img = result.image;
-        const out = document.createElement('canvas');
-        out.width = outW;
-        out.height = outH;
-        out.getContext('2d').drawImage(img, 0, 0, outW, outH);
-        onFrame({ canvas: out, delay: (img.duration ? Math.max(30, img.duration / 1000) : 100) * step });
+        pendingDelay += frameDelay(img.duration ? img.duration / 1000 : 0);
+        if (i % step === 0 || i === count - 1) {
+          const out = document.createElement('canvas');
+          out.width = outW;
+          out.height = outH;
+          out.getContext('2d').drawImage(img, 0, 0, outW, outH);
+          onFrame({ canvas: out, delay: pendingDelay });
+          pendingDelay = 0;
+        }
         img.close();
       }
     } finally {
@@ -275,6 +284,7 @@
   }
 
   window.FrostGif = {
+    frameDelay: frameDelay,
     decode: function (buffer, options, onFrame) {
       const outW = options.width;
       const outH = options.height;
