@@ -33,8 +33,16 @@
   };
   const EDIT_TABS = [{ id: 'privacy', label: 'Privacy' }, { id: 'style', label: 'Style' }, { id: 'links', label: 'Linked Accounts' }, { id: 'friends', label: 'Friends' }];
   const COSMETICS = {
-    frame: [{ id: 'winter_2026', name: 'Winter 2026', sub: 'Advent calendar, day 8' }],
-    background: [{ id: 'snow_2026', name: 'Snowfall', sub: 'Advent calendar, day 17' }]
+    frame: [
+      { id: 'winter_2026', name: 'Winter 2026', sub: 'Advent calendar, day 8', lock: 'From the Advent calendar' },
+      { id: 'lite', name: 'Lite', sub: 'FrostClient Lite', lock: 'Requires Lite' },
+      { id: 'lite_annual', name: 'Lite Gold', sub: 'Yearly Lite', lock: 'Requires yearly Lite' }
+    ],
+    background: [
+      { id: 'snow_2026', name: 'Snowfall', sub: 'Advent calendar, day 17', lock: 'From the Advent calendar' },
+      { id: 'lite_bolts', name: 'Lite Bolts', sub: 'FrostClient Lite', lock: 'Requires Lite' },
+      { id: 'lite_bolts_gold', name: 'Gold Bolts', sub: 'Yearly Lite', lock: 'Requires yearly Lite' }
+    ]
   };
   const FRIEND_NAME_COLORS = [0x55FF55, 0x55FFFF, 0x4FC8F8, 0xFFFF55, 0xFFAA00, 0xFF5555, 0xFF55FF, 0xFFFFFF];
   const CREATOR_TIERS = {
@@ -418,9 +426,123 @@
     requestAnimationFrame(frame);
   }
 
+  const SVG_NS = 'http://www.w3.org/2000/svg';
+  let snowObserver = null;
+
+  function snowCapPath(w, R) {
+    const o = 2;
+    const e = 1.5;
+    const tail = R + 16;
+    const topY = -o - e;
+    const bumps = [3.2, 5.4, 2.4, 4.6, 3.6, 5.8, 2.8, 4.2, 5, 3, 4.8, 2.6];
+    const x0 = -o + R;
+    const x1 = w + o - R;
+    let d = 'M' + (-o - e) + ' ' + tail;
+    d += ' L' + (-o - e) + ' ' + (R + 2);
+    d += ' A' + (R + o + e) + ' ' + (R + o + e) + ' 0 0 1 ' + x0 + ' ' + topY;
+    const steps = Math.max(4, Math.round((x1 - x0) / 34));
+    let px = x0;
+    let py = topY;
+    for (let i = 1; i <= steps; i++) {
+      const x = x0 + ((x1 - x0) * i) / steps;
+      const peak = i === steps ? topY : topY - bumps[i % bumps.length];
+      const cx = (px + x) / 2;
+      const cy = Math.min(py, peak) - bumps[(i + 5) % bumps.length] * 0.9;
+      d += ' Q' + cx.toFixed(1) + ' ' + cy.toFixed(1) + ' ' + x.toFixed(1) + ' ' + peak.toFixed(1);
+      px = x;
+      py = peak;
+    }
+    d += ' A' + (R + o + e) + ' ' + (R + o + e) + ' 0 0 1 ' + (w + o + e) + ' ' + (R + 2);
+    d += ' L' + (w + o + e) + ' ' + tail;
+    const inset = 3;
+    const over = 5;
+    d += ' Q' + (w - 1) + ' ' + (R + 8) + ' ' + (w - inset) + ' ' + (R + 1);
+    d += ' A' + (R - inset) + ' ' + (R - over) + ' 0 0 0 ' + (w - R) + ' ' + over;
+    const inner = Math.max(3, Math.round((w - 2 * R) / 22));
+    for (let i = 1; i <= inner; i++) {
+      const x = w - R - ((w - 2 * R) * i) / inner;
+      const y = over + (i % 3 === 0 ? 2.6 : i % 2 ? 0.8 : 1.6);
+      d += ' L' + x.toFixed(1) + ' ' + y.toFixed(1);
+    }
+    d += ' A' + (R - inset) + ' ' + (R - over) + ' 0 0 0 ' + inset + ' ' + (R + 1);
+    d += ' Q1 ' + (R + 8) + ' ' + (-o - e) + ' ' + tail + ' Z';
+    return d;
+  }
+
+  function drawSnowCap() {
+    const old = viewerCard.querySelector('.frame-snow');
+    if (old) old.remove();
+    if (!viewerCard.classList.contains('frame-winter')) return;
+    const w = viewerCard.clientWidth;
+    if (!w) return;
+    const R = parseFloat(getComputedStyle(viewerCard).borderTopLeftRadius) || 24;
+    const pad = 12;
+    const h = R + 30;
+    const svg = document.createElementNS(SVG_NS, 'svg');
+    svg.setAttribute('class', 'frame-snow');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('width', String(w + pad * 2));
+    svg.setAttribute('height', String(h + pad));
+    svg.setAttribute('viewBox', -pad + ' ' + -pad + ' ' + (w + pad * 2) + ' ' + (h + pad));
+    svg.style.left = -pad + 'px';
+    svg.style.top = -pad + 'px';
+    const defs = document.createElementNS(SVG_NS, 'defs');
+    defs.innerHTML = '<linearGradient id="snowFill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset="0.55" stop-color="#f1f8fd"/><stop offset="1" stop-color="#cfe5f4"/></linearGradient>';
+    svg.appendChild(defs);
+    const shade = document.createElementNS(SVG_NS, 'path');
+    shade.setAttribute('d', snowCapPath(w, R));
+    shade.setAttribute('fill', '#8fbfe0');
+    shade.setAttribute('fill-opacity', '0.45');
+    shade.setAttribute('transform', 'translate(0 2)');
+    svg.appendChild(shade);
+    const snow = document.createElementNS(SVG_NS, 'path');
+    snow.setAttribute('d', snowCapPath(w, R));
+    snow.setAttribute('fill', 'url(#snowFill)');
+    svg.appendChild(snow);
+    const drips = document.createElementNS(SVG_NS, 'path');
+    let dd = '';
+    [0.22, 0.47, 0.71].forEach(function (f, i) {
+      const x = R + (w - 2 * R) * f;
+      const len = [5, 7, 4.5][i];
+      dd += 'M' + (x - 1.4).toFixed(1) + ' 6 L' + x.toFixed(1) + ' ' + (6 + len) + ' L' + (x + 1.4).toFixed(1) + ' 6Z';
+    });
+    drips.setAttribute('d', dd);
+    drips.setAttribute('fill', '#e6f6fe');
+    drips.setAttribute('fill-opacity', '0.9');
+    svg.appendChild(drips);
+    viewerCard.appendChild(svg);
+  }
+
   function applyCosmetics(cosmetics) {
     const c = cosmetics || {};
     viewerCard.classList.toggle('frame-winter', c.frame === 'winter_2026');
+    viewerCard.classList.toggle('frame-lite', c.frame === 'lite');
+    viewerCard.classList.toggle('frame-lite-annual', c.frame === 'lite_annual');
+    const liteBg = c.background === 'lite_bolts' || c.background === 'lite_bolts_gold';
+    document.body.classList.toggle('bg-lite', liteBg);
+    let liteLayer = document.querySelector('.lite-bg');
+    if (liteBg && !liteLayer) {
+      liteLayer = el('div', 'lite-bg');
+      liteLayer.setAttribute('aria-hidden', 'true');
+      const topo = document.querySelector('.topo-bg');
+      if (topo && topo.parentNode) topo.parentNode.insertBefore(liteLayer, topo.nextSibling);
+      else document.body.insertBefore(liteLayer, document.body.firstChild);
+    } else if (!liteBg && liteLayer) {
+      liteLayer.remove();
+      liteLayer = null;
+    }
+    if (liteLayer) liteLayer.classList.toggle('is-gold', c.background === 'lite_bolts_gold');
+    drawSnowCap();
+    if (c.frame === 'winter_2026' && !snowObserver && window.ResizeObserver) {
+      let lastW = 0;
+      snowObserver = new ResizeObserver(function () {
+        if (viewerCard.clientWidth !== lastW) {
+          lastW = viewerCard.clientWidth;
+          drawSnowCap();
+        }
+      });
+      snowObserver.observe(viewerCard);
+    }
     const snow = c.background === 'snow_2026';
     document.body.classList.toggle('bg-snow', snow);
     if (snow && !winterBg) {
@@ -941,11 +1063,11 @@
         const btn = el('button', 'style-option' + (state[key] === opt.id || (!state[key] && opt.id === null) ? ' is-active' : ''));
         btn.type = 'button';
         btn.disabled = !has;
-        const preview = el('div', 'style-preview ' + (opt.id === null ? 'is-none' : key === 'frame' ? 'is-frame-winter' : 'is-bg-snow'));
+        const preview = el('div', 'style-preview ' + (opt.id === null ? 'is-none' : (key === 'frame' ? 'is-frame-' : 'is-bg-') + opt.id));
         if (opt.id === null) preview.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m6.5 17.5 11-11"/></svg>';
         btn.appendChild(preview);
         btn.appendChild(el('span', 'style-name', opt.name));
-        btn.appendChild(el('span', 'style-sub', has ? opt.sub : 'From the Advent calendar'));
+        btn.appendChild(el('span', 'style-sub', has ? opt.sub : opt.lock));
         btn.setAttribute('aria-pressed', btn.classList.contains('is-active') ? 'true' : 'false');
         btn.addEventListener('click', function () {
           if (btn.classList.contains('is-active')) return;
