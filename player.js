@@ -329,6 +329,12 @@
     return b;
   }
 
+  function applyBadgeVisibility(hidden) {
+    infoEl.querySelectorAll('[data-badge]').forEach(function (b) {
+      b.style.display = hidden.indexOf(b.getAttribute('data-badge')) === -1 ? '' : 'none';
+    });
+  }
+
   function renderInfo(data) {
     infoEl.innerHTML = '';
     const hiddenBadges = Array.isArray(data.hiddenBadges) ? data.hiddenBadges : [];
@@ -336,16 +342,18 @@
     const nameWrap = el('span', 'name-wrap');
     nameWrap.appendChild(el('h1', null, data.name));
     nameRow.appendChild(nameWrap);
-    if ((data.rank === 'owner' || data.rank === 'staff') && hiddenBadges.indexOf('rank') === -1) {
+    if (data.rank === 'owner' || data.rank === 'staff') {
       const rank = el('span', 'badge-rank badge-rank--' + data.rank);
+      rank.setAttribute('data-badge', 'rank');
       rank.innerHTML = data.rank === 'owner' ? ICON_CROWN : ICON_SHIELD;
       rank.appendChild(document.createTextNode(data.rank === 'owner' ? 'OWNER' : 'STAFF'));
       rank.title = data.rank === 'owner' ? 'FrostClient owner' : 'FrostClient staff team';
       nameRow.appendChild(rank);
     }
-    if (data.creatorTier && CREATOR_TIERS[data.creatorTier] && hiddenBadges.indexOf('creator') === -1) {
+    if (data.creatorTier && CREATOR_TIERS[data.creatorTier]) {
       const tier = CREATOR_TIERS[data.creatorTier];
       const badge = el('span', 'badge-creator badge-creator--' + data.creatorTier, tier.label);
+      badge.setAttribute('data-badge', 'creator');
       badge.tabIndex = 0;
       badge.setAttribute('aria-label', tier.title + ', ' + tier.sub);
       const tip = el('span', 'badge-tip');
@@ -354,8 +362,9 @@
       badge.appendChild(tip);
       nameRow.appendChild(badge);
     }
-    if (data.lite && hiddenBadges.indexOf('lite') === -1) {
+    if (data.lite) {
       const lite = el('span', 'badge-lite');
+      lite.setAttribute('data-badge', 'lite');
       lite.innerHTML = ICON_LITE;
       lite.appendChild(document.createTextNode('LITE'));
       const plans = {
@@ -375,8 +384,9 @@
       lite.appendChild(tip);
       nameRow.appendChild(lite);
     }
-    if (data.adventBadge && hiddenBadges.indexOf('advent_2026') === -1) {
+    if (data.adventBadge) {
       const adv = el('span', 'badge-lite badge-advent');
+      adv.setAttribute('data-badge', 'advent_2026');
       adv.innerHTML = '<img class="badge-advent-img" src="winter2026_badge.png" alt="">';
       adv.appendChild(document.createTextNode('ADVENT 2026'));
       adv.tabIndex = 0;
@@ -398,6 +408,7 @@
       nameRow.appendChild(pill);
     }
     infoEl.appendChild(nameRow);
+    applyBadgeVisibility(hiddenBadges);
     if (data.discord) {
       const row = el('div', 'discord-row');
       row.insertAdjacentHTML('beforeend', ICON_DISCORD);
@@ -1505,7 +1516,7 @@
             renderStyle(res);
             if (shownProfile) {
               shownProfile.hiddenBadges = (res.badges && res.badges.hidden) || next;
-              renderInfo(shownProfile);
+              applyBadgeVisibility(shownProfile.hiddenBadges);
             }
             const s2 = editModal.querySelector('.style-status');
             s2.className = 'settings-status style-status is-ok';
