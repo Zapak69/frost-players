@@ -134,6 +134,15 @@
     });
   }
 
+  function saveBadges(hidden) {
+    const token = loadToken();
+    if (!token) return Promise.reject(new Error('signed_out'));
+    return postPrivacy({ token: token, hiddenBadges: hidden }).then(function (res) {
+      privacyPromise = Promise.resolve(res);
+      return res;
+    });
+  }
+
   function saveCosmetics(cosmetics) {
     const token = loadToken();
     if (!token) return Promise.reject(new Error('signed_out'));
@@ -216,7 +225,7 @@
   }
 
   consumeHandoff();
-  window.FrostPlayersAuth = { loadToken: loadToken, login: login, logout: logout, getPrivacy: getPrivacy, savePrivacy: savePrivacy, saveSocials: saveSocials, saveCosmetics: saveCosmetics, saveMainAccount: saveMainAccount, getFriends: getFriends, friendAction: friendAction };
+  window.FrostPlayersAuth = { loadToken: loadToken, login: login, logout: logout, getPrivacy: getPrivacy, savePrivacy: savePrivacy, saveSocials: saveSocials, saveCosmetics: saveCosmetics, saveBadges: saveBadges, saveMainAccount: saveMainAccount, getFriends: getFriends, friendAction: friendAction };
   document.addEventListener('DOMContentLoaded', function () {
     renderNav(null);
     getPrivacy().then(renderNav).catch(function () {});

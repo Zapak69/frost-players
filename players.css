@@ -2982,3 +2982,211 @@ body.bg-starfield nav {
   backdrop-filter: none;
   background: rgba(18,18,21,0.95);
 }
+
+.badge-advent {
+  color: #fff;
+  background: linear-gradient(100deg, #e5383b, #b5172f);
+  box-shadow: 0 6px 22px -8px rgba(229,56,59,0.65);
+}
+
+.viewer-card.frame-frostbite {
+  overflow: visible;
+  border-color: transparent;
+  background: radial-gradient(circle at 50% 22%, rgba(165,230,255,0.16), transparent 62%), linear-gradient(180deg, rgba(10,24,36,0.96), rgba(6,13,22,0.98));
+  box-shadow: 0 26px 70px -30px rgba(120,210,255,0.65), inset 0 0 40px -18px rgba(180,235,255,0.35);
+}
+
+.viewer-card.frame-frostbite canvas {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-lg);
+}
+
+.viewer-card.frame-frostbite::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: calc(var(--radius-lg) + 2px);
+  padding: 2px;
+  background: linear-gradient(120deg, #e6f8ff, #7fd4ff, #ffffff, #3fa9e8, #c4ecff, #e6f8ff);
+  background-size: 300% 300%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: frame-flow 8s linear infinite;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.viewer-card.frame-frostbite::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: calc(var(--radius-lg) + 2px);
+  pointer-events: none;
+  z-index: 3;
+  background:
+    radial-gradient(3px 3px at 8% 0%, #fff, transparent),
+    radial-gradient(2px 2px at 30% 0%, #e6f8ff, transparent),
+    radial-gradient(3px 3px at 72% 0%, #fff, transparent),
+    radial-gradient(2px 2px at 100% 18%, #e6f8ff, transparent),
+    radial-gradient(3px 3px at 100% 64%, #fff, transparent),
+    radial-gradient(2px 2px at 0% 40%, #e6f8ff, transparent),
+    radial-gradient(3px 3px at 0% 86%, #fff, transparent),
+    radial-gradient(2px 2px at 56% 100%, #e6f8ff, transparent);
+  animation: frost-twinkle 3.6s ease-in-out infinite;
+  will-change: opacity;
+}
+
+@keyframes frost-twinkle {
+  0%, 100% { opacity: 0.35; }
+  50% { opacity: 1; }
+}
+
+.nebula-bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  background: linear-gradient(180deg, #05040f 0%, #0a0820 60%, #0d0a26 100%);
+}
+
+.nebula-bg i {
+  position: absolute;
+  width: 90vmax;
+  height: 90vmax;
+  border-radius: 50%;
+  opacity: 0.55;
+  animation: nebula-drift 40s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.nebula-bg i:nth-child(1) { left: -30vmax; top: -35vmax; background: radial-gradient(circle, rgba(168,85,247,0.38) 0%, rgba(168,85,247,0.12) 35%, transparent 65%); }
+.nebula-bg i:nth-child(2) { right: -35vmax; top: -10vmax; background: radial-gradient(circle, rgba(59,130,246,0.32) 0%, rgba(59,130,246,0.1) 38%, transparent 66%); animation-duration: 52s; animation-delay: -12s; }
+.nebula-bg i:nth-child(3) { left: 5vmax; bottom: -50vmax; background: radial-gradient(circle, rgba(236,72,153,0.24) 0%, rgba(236,72,153,0.08) 36%, transparent 64%); animation-duration: 46s; animation-delay: -24s; }
+
+.nebula-bg b {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(1.2px 1.2px at 12% 22%, rgba(255,255,255,0.7), transparent),
+    radial-gradient(1px 1px at 34% 64%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1.4px 1.4px at 58% 18%, rgba(255,255,255,0.6), transparent),
+    radial-gradient(1px 1px at 76% 48%, rgba(255,255,255,0.45), transparent),
+    radial-gradient(1.3px 1.3px at 88% 80%, rgba(255,255,255,0.6), transparent),
+    radial-gradient(1px 1px at 22% 86%, rgba(255,255,255,0.45), transparent),
+    radial-gradient(1.2px 1.2px at 46% 92%, rgba(255,255,255,0.5), transparent),
+    radial-gradient(1px 1px at 94% 12%, rgba(255,255,255,0.5), transparent);
+}
+
+@keyframes nebula-drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  100% { transform: translate3d(6vmax, 4vmax, 0) scale(1.12); }
+}
+
+body.bg-nebula .topo-bg {
+  display: none;
+}
+
+body.bg-nebula nav {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgba(18,18,21,0.95);
+}
+
+.style-preview.is-frame-frostbite {
+  background: #08131d;
+}
+
+.style-preview.is-frame-frostbite::before {
+  content: '';
+  position: absolute;
+  left: 30%;
+  right: 30%;
+  top: 10px;
+  bottom: 8px;
+  border-radius: 6px;
+  padding: 2px;
+  background: linear-gradient(120deg, #e6f8ff, #7fd4ff, #ffffff, #3fa9e8, #c4ecff, #e6f8ff);
+  background-size: 300% 300%;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  animation: frame-flow 8s linear infinite;
+}
+
+.style-preview.is-bg-nebula {
+  background:
+    radial-gradient(60% 70% at 20% 20%, rgba(168,85,247,0.5), transparent 70%),
+    radial-gradient(60% 70% at 85% 40%, rgba(59,130,246,0.45), transparent 70%),
+    radial-gradient(50% 60% at 40% 100%, rgba(236,72,153,0.35), transparent 70%),
+    linear-gradient(180deg, #05040f, #0d0a26);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewer-card.frame-frostbite::before,
+  .viewer-card.frame-frostbite::after,
+  .nebula-bg i {
+    animation: none;
+  }
+}
+
+.badge-advent {
+  padding-left: 6px;
+  color: #eaf6ff;
+  background: linear-gradient(100deg, #1d4ed8, #0e7490);
+  box-shadow: 0 6px 22px -8px rgba(56,189,248,0.6);
+}
+
+.badge-advent-img {
+  width: 20px;
+  height: 20px;
+  margin: -4px 0;
+  image-rendering: auto;
+}
+
+.badge-pick-sub {
+  margin: 4px 0 10px;
+}
+
+.badge-pick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.badge-pick-item {
+  display: inline-flex;
+  padding: 3px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  opacity: 0.35;
+  filter: grayscale(1);
+  transition: opacity 0.15s ease, filter 0.15s ease, transform 0.15s ease;
+}
+
+.badge-pick-item:hover {
+  opacity: 0.6;
+}
+
+.badge-pick-item.is-on {
+  opacity: 1;
+  filter: none;
+}
+
+.badge-pick-item:active {
+  transform: scale(0.96);
+}
+
+.badge-pick-item:focus-visible {
+  outline: 2px solid var(--frost-blue);
+  outline-offset: 2px;
+}
+
+.badge-pick-item > span {
+  pointer-events: none;
+}

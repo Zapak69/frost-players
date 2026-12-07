@@ -34,6 +34,7 @@
   const EDIT_TABS = [{ id: 'privacy', label: 'Privacy' }, { id: 'style', label: 'Style' }, { id: 'minecraft', label: 'Minecraft' }, { id: 'links', label: 'Socials' }, { id: 'friends', label: 'Friends' }];
   const COSMETICS = {
     frame: [
+      { id: 'frostbite', name: 'Frostbite' },
       { id: 'ember', name: 'Ember' },
       { id: 'winter_2026', name: 'Winter 2026', hideLocked: true },
       { id: 'midnight', name: 'Midnight' },
@@ -46,6 +47,7 @@
       { id: 'xmas_lights', name: 'Christmas Lights', hideLocked: true },
       { id: 'snow_2026', name: 'Snowfall', hideLocked: true },
       { id: 'starfield', name: 'Starfield' },
+      { id: 'nebula', name: 'Nebula' },
       { id: 'lite_bolts', name: 'Lite Bolts', sub: 'FrostClient Lite', lock: 'Requires Lite' },
       { id: 'lite_bolts_gold', name: 'Gold Bolts', sub: 'Yearly Lite', lock: 'Requires yearly Lite' },
       { id: 'staff_aurora', name: 'Aurora', hideLocked: true },
@@ -300,20 +302,48 @@
     return box;
   }
 
+  function badgeEl(id, data) {
+    const d = data || {};
+    if (id === 'rank') {
+      const rank = d.rank === 'staff' ? 'staff' : 'owner';
+      const b = el('span', 'badge-rank badge-rank--' + rank);
+      b.innerHTML = rank === 'owner' ? ICON_CROWN : ICON_SHIELD;
+      b.appendChild(document.createTextNode(rank === 'owner' ? 'OWNER' : 'STAFF'));
+      return b;
+    }
+    if (id === 'creator') {
+      const tier = CREATOR_TIERS[d.creatorTier] ? d.creatorTier : Object.keys(CREATOR_TIERS)[0];
+      return el('span', 'badge-creator badge-creator--' + tier, CREATOR_TIERS[tier].label);
+    }
+    if (id === 'lite') {
+      const b = el('span', 'badge-lite');
+      b.innerHTML = ICON_LITE;
+      b.appendChild(document.createTextNode('LITE'));
+      if (d.litePlan === 'annual') b.classList.add('badge-lite--annual');
+      if (d.litePlan === 'gifted') b.classList.add('badge-lite--gifted');
+      return b;
+    }
+    const b = el('span', 'badge-lite badge-advent');
+    b.innerHTML = '<img class="badge-advent-img" src="winter2026_badge.png" alt="">';
+    b.appendChild(document.createTextNode('ADVENT 2026'));
+    return b;
+  }
+
   function renderInfo(data) {
     infoEl.innerHTML = '';
+    const hiddenBadges = Array.isArray(data.hiddenBadges) ? data.hiddenBadges : [];
     const nameRow = el('div', 'name-row');
     const nameWrap = el('span', 'name-wrap');
     nameWrap.appendChild(el('h1', null, data.name));
     nameRow.appendChild(nameWrap);
-    if (data.rank === 'owner' || data.rank === 'staff') {
+    if ((data.rank === 'owner' || data.rank === 'staff') && hiddenBadges.indexOf('rank') === -1) {
       const rank = el('span', 'badge-rank badge-rank--' + data.rank);
       rank.innerHTML = data.rank === 'owner' ? ICON_CROWN : ICON_SHIELD;
       rank.appendChild(document.createTextNode(data.rank === 'owner' ? 'OWNER' : 'STAFF'));
       rank.title = data.rank === 'owner' ? 'FrostClient owner' : 'FrostClient staff team';
       nameRow.appendChild(rank);
     }
-    if (data.creatorTier && CREATOR_TIERS[data.creatorTier]) {
+    if (data.creatorTier && CREATOR_TIERS[data.creatorTier] && hiddenBadges.indexOf('creator') === -1) {
       const tier = CREATOR_TIERS[data.creatorTier];
       const badge = el('span', 'badge-creator badge-creator--' + data.creatorTier, tier.label);
       badge.tabIndex = 0;
@@ -324,7 +354,7 @@
       badge.appendChild(tip);
       nameRow.appendChild(badge);
     }
-    if (data.lite) {
+    if (data.lite && hiddenBadges.indexOf('lite') === -1) {
       const lite = el('span', 'badge-lite');
       lite.innerHTML = ICON_LITE;
       lite.appendChild(document.createTextNode('LITE'));
@@ -344,6 +374,18 @@
       if (info[1]) tip.appendChild(el('span', 'badge-tip-sub', info[1]));
       lite.appendChild(tip);
       nameRow.appendChild(lite);
+    }
+    if (data.adventBadge && hiddenBadges.indexOf('advent_2026') === -1) {
+      const adv = el('span', 'badge-lite badge-advent');
+      adv.innerHTML = '<img class="badge-advent-img" src="winter2026_badge.png" alt="">';
+      adv.appendChild(document.createTextNode('ADVENT 2026'));
+      adv.tabIndex = 0;
+      adv.setAttribute('aria-label', 'Advent 2026, opened the Frost Advent calendar');
+      const tip = el('span', 'badge-tip');
+      tip.appendChild(el('span', 'badge-tip-title', 'Advent 2026'));
+      tip.appendChild(el('span', 'badge-tip-sub', 'Opened the Frost Advent calendar'));
+      adv.appendChild(tip);
+      nameRow.appendChild(adv);
     }
     if (data.online !== null && data.online !== undefined) {
       const pill = el('span', 'status-pill' + (data.online ? ' is-online' : ''), data.online ? 'Playing now' : 'Offline');
@@ -771,6 +813,7 @@
     viewerCard.classList.toggle('frame-owner', c.frame === 'owner');
     viewerCard.classList.toggle('frame-ember', c.frame === 'ember');
     viewerCard.classList.toggle('frame-midnight', c.frame === 'midnight');
+    viewerCard.classList.toggle('frame-frostbite', c.frame === 'frostbite');
     const oldTag = viewerCard.querySelector('.frame-tag');
     if (oldTag) oldTag.remove();
     if (c.frame === 'staff' || c.frame === 'owner') {
@@ -783,6 +826,9 @@
       layer.innerHTML = '<i></i><i></i><i></i>';
     });
     setBgLayer('lights-bg', 'bg-lights', c.background === 'xmas_lights', buildLights);
+    setBgLayer('nebula-bg', 'bg-nebula', c.background === 'nebula', function (layer) {
+      layer.innerHTML = '<i></i><i></i><i></i><b></b>';
+    });
     setBgLayer('starfield-bg', 'bg-starfield', c.background === 'starfield', function (layer) {
       const canvas = el('canvas');
       layer.appendChild(canvas);
@@ -834,7 +880,10 @@
     }
   }
 
+  let shownProfile = null;
+
   function render(data) {
+    shownProfile = data;
     if (!data.cape) data.cape = DEFAULT_CAPE;
     applyCosmetics(data.cosmetics);
     document.title = data.name + ' | Frost Players';
@@ -1433,6 +1482,44 @@
       group.appendChild(grid);
       body.appendChild(group);
     });
+    const badges = data && data.badges;
+    if (badges && Array.isArray(badges.available) && badges.available.length) {
+      const hidden = Array.isArray(badges.hidden) ? badges.hidden.slice() : [];
+      const group = el('div', 'style-group');
+      group.appendChild(el('h3', 'style-group-title', 'Badges'));
+      group.appendChild(el('p', 'style-sub badge-pick-sub', 'Choose which badges show next to your name.'));
+      const list = el('div', 'badge-pick');
+      badges.available.forEach(function (b) {
+        const on = hidden.indexOf(b.id) === -1;
+        const btn = el('button', 'badge-pick-item' + (on ? ' is-on' : ''));
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+        btn.setAttribute('aria-label', b.name + (on ? ', shown' : ', hidden'));
+        btn.appendChild(badgeEl(b.id, shownProfile));
+        btn.addEventListener('click', function () {
+          const next = on ? hidden.concat([b.id]) : hidden.filter(function (x) { return x !== b.id; });
+          status.className = 'settings-status style-status';
+          status.textContent = 'Saving...';
+          auth.saveBadges(next).then(function (res) {
+            editData = res;
+            renderStyle(res);
+            if (shownProfile) {
+              shownProfile.hiddenBadges = (res.badges && res.badges.hidden) || next;
+              renderInfo(shownProfile);
+            }
+            const s2 = editModal.querySelector('.style-status');
+            s2.className = 'settings-status style-status is-ok';
+            s2.textContent = 'Saved. Visitors see the change after a reload.';
+          }).catch(function () {
+            status.className = 'settings-status style-status is-error';
+            status.textContent = "Couldn't save. Check your connection and try again.";
+          });
+        });
+        list.appendChild(btn);
+      });
+      group.appendChild(list);
+      body.appendChild(group);
+    }
   }
 
   const REDUCED_MOTION = window.matchMedia('(prefers-reduced-motion: reduce)');
