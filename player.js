@@ -3,6 +3,7 @@
   const CAPES_BASE = 'https://cdn.frostclient.eu/launcher/capes/';
   const STORE_CAPE = 'https://store.frostclient.eu/cloak?id=';
   const DEFAULT_CAPE = { id: 'default', name: 'Default', file: 'default.png', animated: false, mature: false };
+  const SLOTS = [{ id: 'cloak', one: 'Cloak', many: 'Cloaks' }, { id: 'hat', one: 'Hat', many: 'Hats' }, { id: 'gloves', one: 'Gloves', many: 'Gloves' }, { id: 'boots', one: 'Boots', many: 'Boots' }, { id: 'back', one: 'Backbling', many: 'Backblings' }, { id: 'pet', one: 'Pet', many: 'Pets' }];
   const ANIM_W = 512;
   const ANIM_H = 256;
   const ANIM_MAX_FRAMES = 300;
@@ -21,7 +22,7 @@
     { key: 'showPlaytime', label: 'Show playtime', hint: 'Your total FrostClient playtime.' },
     { key: 'showOnline', label: 'Show online status', hint: 'Whether you are playing right now, and when you were last active.' },
     { key: 'showDiscord', label: 'Show Discord account', hint: 'Your Discord name. People can also find you by your Discord ID.' },
-    { key: 'showCapes', label: 'Show my cloak collection', hint: 'When off, visitors only see the cloak you have equipped.' },
+    { key: 'showCapes', label: 'Show my wardrobe', hint: 'When off, visitors only see the cloak and cosmetics you are wearing.' },
     { key: 'privateProfile', label: 'Private profile', hint: 'Hide everything. Visitors only see that the profile is private.', lite: true }
   ];
 
@@ -255,7 +256,7 @@
         canvas: canvas,
         width: Math.round(rect.width) || 400,
         height: Math.round(rect.height) || 500,
-        zoom: 0.85,
+        zoom: (data.worn || []).some(function (item) { return item.slot === 'hat' || item.slot === 'back' || item.slot === 'pet'; }) ? 0.68 : 0.85,
         pixelRatio: Math.min(window.devicePixelRatio || 1, 2)
       });
     } catch (err) {
@@ -287,6 +288,9 @@
         loadCape(data.cape);
       }
     }
+    if (window.Cosmetic3D) (data.worn || []).forEach(function (item) {
+      window.Cosmetic3D.load(viewer, capeUrl('cosmetics/' + item.id + '.json') + (item.rev ? '?v=' + encodeURIComponent(item.rev) : '')).catch(function () {});
+    });
     viewerCard.appendChild(el('div', 'viewer-hint', 'Drag to rotate'));
     new ResizeObserver(function () {
       const r = viewerCard.getBoundingClientRect();
@@ -450,66 +454,107 @@
     const stats = el('div', 'stats');
     if (data.playtimeMs === null || data.playtimeMs === undefined) stats.appendChild(stat('Playtime', 'Hidden', 'by the player', true));
     else stats.appendChild(stat('Playtime', formatPlaytime(data.playtimeMs), 'on FrostClient'));
-    const capeCount = (data.capes || []).length;
-    if (data.capesHidden) stats.appendChild(stat('Cloaks owned', 'Private', 'hidden by the player', true));
-    else if (data.capesUnknown) stats.appendChild(stat('Cloaks owned', '—', 'couldn’t load right now', true));
-    else stats.appendChild(stat('Cloaks owned', String(capeCount), capeCount === 1 ? 'Frost cloak' : 'Frost cloaks'));
+    const owned = (data.capes || []).length + (data.wardrobe || []).length;
+    if (data.capesHidden) stats.appendChild(stat('Cosmetics owned', 'Private', 'hidden by the player', true));
+    else if (data.capesUnknown) stats.appendChild(stat('Cosmetics owned', '—', 'couldn’t load right now', true));
+    else stats.appendChild(stat('Cosmetics owned', String(owned), owned === 1 ? 'in the wardrobe' : 'cloaks, hats and more'));
     const since = data.memberSince ? formatDate(data.memberSince) : null;
     if (since) stats.appendChild(stat('Member since', since, null));
     else stats.appendChild(stat('Member since', data.earlyPlayer ? 'Early player' : 'Unknown', data.earlyPlayer ? 'before October 2026' : null, !data.earlyPlayer));
     if (typeof data.views === 'number') stats.appendChild(stat('Profile views', data.views.toLocaleString('en-US'), data.views === 1 ? 'unique visit' : 'unique visits'));
     infoEl.appendChild(stats);
-    if (data.cape) {
-      const eq = el('div', 'equipped');
-      const thumb = el('div', 'cape-thumb');
-      if (!data.cape.mature) thumb.style.backgroundImage = 'url("' + capeUrl(data.cape.file) + '")';
-      eq.appendChild(thumb);
-      const text = el('div');
-      text.appendChild(el('div', 'equipped-label', 'Equipped cloak'));
-      text.appendChild(el('div', 'equipped-name', data.cape.name || data.cape.id));
-      eq.appendChild(text);
-      infoEl.appendChild(eq);
-    }
+    const worn = el('div', 'worn');
+    if (data.cape) worn.appendChild(wornItem('Cloak', data.cape.name || data.cape.id, capeThumb(data.cape)));
+    (data.worn || []).forEach(function (item) {
+      const slot = SLOTS.find(function (s) { return s.id === item.slot; });
+      worn.appendChild(wornItem(slot ? slot.one : 'Cosmetic', item.name, cosmeticThumb(item)));
+    });
+    infoEl.appendChild(worn);
   }
 
-  function renderCapes(data) {
-    const grid = document.getElementById('capesGrid');
-    grid.innerHTML = '';
-    const capes = (data.capes || []).slice().sort(function (a, b) {
-      const eqA = data.cape && data.cape.id === a.id ? 0 : 1;
-      const eqB = data.cape && data.cape.id === b.id ? 0 : 1;
-      return eqA - eqB || String(a.name).localeCompare(String(b.name), 'en', { sensitivity: 'base' });
-    });
-    document.getElementById('capesCount').textContent = capes.length ? String(capes.length) : '';
-    if (data.capesHidden) {
-      grid.appendChild(el('div', 'empty-note', capes.length ? 'This player keeps their cloak collection private. Only the equipped cloak is shown.' : 'This player keeps their cloak collection private.'));
-    } else if (data.capesUnknown) {
-      grid.appendChild(el('div', 'empty-note', capes.length ? 'Only the equipped cloak could be loaded right now. Refresh in a moment to see the full collection.' : 'Cloaks couldn’t be loaded right now. Refresh in a moment.'));
-    } else if (!capes.length && data.modrinth) {
-      grid.appendChild(el('div', 'empty-note', 'This player uses the default cloak. Frost cloaks come with the FrostClient launcher.'));
-    } else if (!capes.length) {
-      grid.appendChild(el('div', 'empty-note', data.discord === null && !data.lite ? 'No Frost cloaks to show yet.' : 'This player has no Frost cloaks yet.'));
+  function capeThumb(cape) {
+    const thumb = el('div', 'cape-thumb');
+    if (!cape.mature) thumb.style.backgroundImage = 'url("' + capeUrl(cape.file) + '")';
+    return thumb;
+  }
+
+  function cosmeticThumb(item) {
+    const img = el('img', 'cosmetic-thumb');
+    img.src = capeUrl(item.file) + (item.rev ? '?v=' + encodeURIComponent(item.rev) : '');
+    img.alt = '';
+    img.loading = 'lazy';
+    img.decoding = 'async';
+    return img;
+  }
+
+  function wornItem(label, name, thumb) {
+    const box = el('div', 'equipped');
+    const text = el('div', 'equipped-text');
+    box.appendChild(thumb);
+    text.appendChild(el('div', 'equipped-label', label));
+    text.appendChild(el('div', 'equipped-name', name));
+    box.appendChild(text);
+    return box;
+  }
+
+  function wardrobeCard(item, slot, equipped) {
+    const card = el(item.store ? 'a' : 'div', 'cape-card' + (item.mature ? ' is-mature' : ''));
+    if (item.store) card.href = STORE_CAPE + encodeURIComponent(item.id);
+    card.appendChild(slot.id === 'cloak' ? capeThumb(Object.assign({}, item, { mature: false })) : cosmeticThumb(item));
+    card.appendChild(el('div', 'cape-card-name', item.name || item.id));
+    card.appendChild(el('div', 'cape-card-kind', slot.one));
+    const tags = el('div', 'cape-card-tags');
+    if (equipped) tags.appendChild(el('span', 'cape-card-tag', 'Equipped'));
+    const until = item.limitedUntil ? Date.parse(item.limitedUntil) : NaN;
+    if (Number.isFinite(until)) {
+      const limited = el('span', 'cape-card-tag is-limited', 'Limited');
+      limited.dataset.tip = 'Limited until ' + new Date(until - 1).toLocaleDateString('en-US', { dateStyle: 'long' });
+      limited.tabIndex = 0;
+      tags.appendChild(limited);
     }
-    capes.forEach(function (cape) {
-      const card = el(cape.store ? 'a' : 'div', 'cape-card' + (cape.mature ? ' is-mature' : ''));
-      if (cape.store) card.href = STORE_CAPE + encodeURIComponent(cape.id);
-      const thumb = el('div', 'cape-thumb');
-      thumb.style.backgroundImage = 'url("' + capeUrl(cape.file) + '")';
-      card.appendChild(thumb);
-      card.appendChild(el('div', 'cape-card-name', cape.name || cape.id));
-      const tags = el('div', 'cape-card-tags');
-      if (data.cape && data.cape.id === cape.id) tags.appendChild(el('span', 'cape-card-tag', 'Equipped'));
-      const until = cape.limitedUntil ? Date.parse(cape.limitedUntil) : NaN;
-      if (Number.isFinite(until)) {
-        const limited = el('span', 'cape-card-tag is-limited', 'Limited');
-        limited.dataset.tip = 'Limited until ' + new Date(until - 1).toLocaleDateString('en-US', { dateStyle: 'long' });
-        limited.tabIndex = 0;
-        tags.appendChild(limited);
-      }
-      if (tags.childNodes.length) card.appendChild(tags);
-      if (cape.mature) card.appendChild(el('span', 'cape-card-tag is-mature', 'Mature'));
-      grid.appendChild(card);
+    if (tags.childNodes.length) card.appendChild(tags);
+    if (item.mature) card.appendChild(el('span', 'cape-card-tag is-mature', 'Mature'));
+    return card;
+  }
+
+  function renderWardrobe(data) {
+    const grid = document.getElementById('capesGrid');
+    const tabs = document.getElementById('wardrobeTabs');
+    const wornIds = new Set((data.worn || []).map(function (item) { return item.id; }));
+    const groups = SLOTS.map(function (slot) {
+      const items = (slot.id === 'cloak' ? data.capes || [] : (data.wardrobe || []).filter(function (item) { return item.slot === slot.id; })).map(function (item) {
+        return { item: item, slot: slot, equipped: slot.id === 'cloak' ? !!(data.cape && data.cape.id === item.id) : wornIds.has(item.id) };
+      });
+      items.sort(function (a, b) { return b.equipped - a.equipped || String(a.item.name).localeCompare(String(b.item.name), 'en', { sensitivity: 'base' }); });
+      return { slot: slot, items: items };
     });
+    const all = groups.reduce(function (list, group) { return list.concat(group.items); }, []);
+    const hidden = data.capesHidden, unknown = data.capesUnknown;
+    let active = 'all';
+    document.getElementById('capesCount').textContent = all.length ? String(all.length) : '';
+    function note(text) { grid.appendChild(el('div', 'empty-note', text)); }
+    function show() {
+      const group = groups.find(function (g) { return g.slot.id === active; });
+      const items = group ? group.items : all;
+      grid.innerHTML = '';
+      tabs.querySelectorAll('button').forEach(function (b) { b.setAttribute('aria-selected', String(b.dataset.slot === active)); });
+      if (hidden) note(all.length ? 'This player keeps their collection private. Only what they are wearing is shown.' : 'This player keeps their collection private.');
+      else if (unknown) note(all.length ? 'Only the equipped items could be loaded right now. Refresh in a moment to see the full collection.' : 'The collection couldn’t be loaded right now. Refresh in a moment.');
+      else if (!items.length) note(group ? 'No ' + group.slot.many.toLowerCase() + ' yet.' : data.modrinth ? 'This player uses the default cloak. Frost cosmetics come with the FrostClient launcher.' : 'No Frost cosmetics to show yet.');
+      items.forEach(function (entry) { grid.appendChild(wardrobeCard(entry.item, entry.slot, entry.equipped)); });
+    }
+    tabs.innerHTML = '';
+    tabs.hidden = !all.length || hidden || unknown;
+    [{ slot: { id: 'all', many: 'All' }, items: all }].concat(groups).forEach(function (group) {
+      const tab = el('button', 'wardrobe-tab', group.slot.many);
+      tab.type = 'button';
+      tab.dataset.slot = group.slot.id;
+      tab.setAttribute('role', 'tab');
+      tab.appendChild(el('span', 'wardrobe-tab-count', String(group.items.length)));
+      tab.addEventListener('click', function () { active = group.slot.id; show(); });
+      tabs.appendChild(tab);
+    });
+    show();
     capesSection.hidden = false;
   }
 
@@ -901,7 +946,7 @@
     profileEl.removeAttribute('aria-busy');
     renderInfo(data);
     renderSocials(data.socials || {});
-    renderCapes(data);
+    renderWardrobe(data);
     startViewer(data);
     setCanonical(data.name);
     attachOwnerTools(data.name, false);
