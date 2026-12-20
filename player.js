@@ -256,7 +256,7 @@
         canvas: canvas,
         width: Math.round(rect.width) || 400,
         height: Math.round(rect.height) || 500,
-        zoom: (data.worn || []).some(function (item) { return item.slot === 'hat' || item.slot === 'back' || item.slot === 'pet' || item.slot === 'effect'; }) ? 0.68 : 0.85,
+        zoom: (data.worn || []).some(function (item) { return item.slot === 'hat' || item.slot === 'back' || item.slot === 'pet' || item.slot === 'effect'; }) ? 0.6 : 0.85,
         pixelRatio: Math.min(window.devicePixelRatio || 1, 2)
       });
     } catch (err) {
@@ -289,7 +289,14 @@
       }
     }
     if (window.Cosmetic3D) (data.worn || []).forEach(function (item) {
-      window.Cosmetic3D.load(viewer, capeUrl('cosmetics/' + item.id + '.json') + (item.rev ? '?v=' + encodeURIComponent(item.rev) : '')).catch(function () {});
+      window.Cosmetic3D.load(viewer, capeUrl('cosmetics/' + item.id + '.json') + (item.rev ? '?v=' + encodeURIComponent(item.rev) : '')).then(function (worn) {
+        const reach = worn && worn.stage && worn.stage.reach;
+        if (!reach) return;
+        const aside = (reach - 8) / 2, turn = viewer.playerWrapper ? 0 : viewer.playerObject.rotation.y;
+        viewer.playerObject.position.x = aside * Math.cos(turn);
+        viewer.playerObject.position.z = -aside * Math.sin(turn);
+        viewer.zoom = Math.min(viewer.zoom, viewer.zoom * 40 / (reach + 8));
+      }).catch(function () {});
     });
     viewerCard.appendChild(el('div', 'viewer-hint', 'Drag to rotate'));
     new ResizeObserver(function () {

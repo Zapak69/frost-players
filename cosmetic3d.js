@@ -210,7 +210,7 @@
   function petStage(viewer, bundle, parts, meshes) {
     const pet = parts.filter(function (p) { return p.piece.part === 'pet'; });
     if (!pet.length) return effectStage(viewer, parts, meshes);
-    const anims = pet[0].piece.anims || {}, names = Object.keys(anims), beside = Math.min(0, -PLAYER_EDGE - bounds(pet, [null], 48)[0][1]), box = names.length ? bounds(pet, names, 10) : null;
+    const anims = pet[0].piece.anims || {}, names = Object.keys(anims), calm = bounds(pet, [null], 48), beside = Math.min(0, -PLAYER_EDGE - calm[0][1]), box = names.length ? bounds(pet, names, 10) : null;
     const size = box ? Math.max(box[1][1] - box[1][0], box[0][1] - box[0][0], box[2][1] - box[2][0]) : 1;
     const layers = ['head', 'body', 'rightArm', 'leftArm', 'rightLeg', 'leftLeg'].map(function (n) { return viewer.playerObject.skin[n]; });
     const stage = { only: null, since: performance.now(), names: names, fly: !!(bundle.pet && bundle.pet.fly) };
@@ -223,6 +223,7 @@
       });
     };
     stage.zoom = Math.min(2, 24 / size);
+    stage.reach = -beside - calm[0][0];
     stage.show = function (name) {
       stage.only = name && anims[name] ? name : null;
       stage.since = performance.now();
