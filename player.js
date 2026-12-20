@@ -269,7 +269,8 @@
     document.addEventListener('visibilitychange', syncPaused);
     viewer.controls.enableZoom = false;
     viewer.controls.enablePan = false;
-    viewer.autoRotate = false;
+    viewer.autoRotate = true;
+    viewer.autoRotateSpeed = 0.6;
     if (skinview3d.IdleAnimation) viewer.animation = new skinview3d.IdleAnimation();
     (viewer.playerWrapper || viewer.playerObject).rotation.y = Math.PI - 0.6;
     const skin = data.skinUrl || 'skin.png';
@@ -290,12 +291,10 @@
     }
     if (window.Cosmetic3D) (data.worn || []).forEach(function (item) {
       window.Cosmetic3D.load(viewer, capeUrl('cosmetics/' + item.id + '.json') + (item.rev ? '?v=' + encodeURIComponent(item.rev) : '')).then(function (worn) {
-        const reach = worn && worn.stage && worn.stage.reach;
-        if (!reach) return;
-        const aside = (reach - 8) / 2, turn = viewer.playerWrapper ? 0 : viewer.playerObject.rotation.y;
-        viewer.playerObject.position.x = aside * Math.cos(turn);
-        viewer.playerObject.position.z = -aside * Math.sin(turn);
-        viewer.zoom = Math.min(viewer.zoom, viewer.zoom * 40 / (reach + 8));
+        const stage = worn && worn.stage;
+        if (!stage || !stage.roam) return;
+        stage.roam();
+        viewer.zoom = Math.min(viewer.zoom, viewer.zoom * 26 / (stage.ring + stage.half * 0.8));
       }).catch(function () {});
     });
     viewerCard.appendChild(el('div', 'viewer-hint', 'Drag to rotate'));
