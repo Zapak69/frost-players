@@ -1,9 +1,9 @@
 (function () {
   const API = 'https://api.frostclient.eu/players/profile';
   const CAPES_BASE = 'https://cdn.frostclient.eu/launcher/capes/';
-  const STORE_CAPE = 'https://store.frostclient.eu/cloak?id=';
+  const STORE_CAPE = 'https://store.frostclient.eu/item?id=';
   const DEFAULT_CAPE = { id: 'default', name: 'Default', file: 'default.png', animated: false, mature: false };
-  const SLOTS = [{ id: 'cloak', one: 'Cloak', many: 'Cloaks' }, { id: 'hat', one: 'Hat', many: 'Hats' }, { id: 'gloves', one: 'Gloves', many: 'Gloves' }, { id: 'boots', one: 'Boots', many: 'Boots' }, { id: 'back', one: 'Backbling', many: 'Backblings' }, { id: 'pet', one: 'Pet', many: 'Pets' }];
+  const SLOTS = [{ id: 'cloak', one: 'Cloak', many: 'Cloaks' }, { id: 'hat', one: 'Hat', many: 'Hats' }, { id: 'gloves', one: 'Gloves', many: 'Gloves' }, { id: 'boots', one: 'Boots', many: 'Boots' }, { id: 'back', one: 'Backbling', many: 'Backblings' }, { id: 'pet', one: 'Pet', many: 'Pets' }, { id: 'effect', one: 'Effect', many: 'Effects' }, { id: 'emote', one: 'Emote', many: 'Emotes' }];
   const ANIM_W = 512;
   const ANIM_H = 256;
   const ANIM_MAX_FRAMES = 300;
@@ -256,7 +256,7 @@
         canvas: canvas,
         width: Math.round(rect.width) || 400,
         height: Math.round(rect.height) || 500,
-        zoom: (data.worn || []).some(function (item) { return item.slot === 'hat' || item.slot === 'back' || item.slot === 'pet'; }) ? 0.68 : 0.85,
+        zoom: (data.worn || []).some(function (item) { return item.slot === 'hat' || item.slot === 'back' || item.slot === 'pet' || item.slot === 'effect'; }) ? 0.68 : 0.85,
         pixelRatio: Math.min(window.devicePixelRatio || 1, 2)
       });
     } catch (err) {
@@ -484,6 +484,7 @@
     img.alt = '';
     img.loading = 'lazy';
     img.decoding = 'async';
+    if (item.animated !== false && window.CosmeticLive) window.CosmeticLive.watch(img, item.slot, capeUrl('cosmetics/' + item.id + '.json') + (item.rev ? '?v=' + encodeURIComponent(item.rev) : ''));
     return img;
   }
 
