@@ -439,6 +439,7 @@
           const material = new Material(Object.assign({ side: 2, transparent: true, alphaTest: 0.1, map: map }, light ? { color: 0, emissive: 0xffffff, emissiveMap: map } : {}));
           const mesh = new Mesh(geometry, material);
           mesh.frustumCulled = false;
+          mesh.userData.slot = bundle.slot;
           parts.push({ piece: piece, data: data, offset: part[1] });
           if (piece.anims || piece.flip) mesh.onBeforeRender = function () {
             const only = stage && stage.only, seconds = (performance.now() - (only ? stage.since : start)) / 1000;

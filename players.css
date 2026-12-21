@@ -320,6 +320,38 @@ main {
   pointer-events: none;
 }
 
+.viewer-music {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  color: var(--text);
+  background: rgba(0,0,0,0.55);
+  border: 1px solid var(--border-strong);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  transition: color 0.2s, border-color 0.2s, background 0.2s, transform 0.2s;
+}
+.viewer-music svg { width: 18px; height: 18px; }
+.viewer-music:hover { border-color: var(--frost-blue); transform: scale(1.05); }
+.viewer-music.on { color: #000; background: var(--frost-blue); border-color: var(--frost-blue); }
+.viewer-music .viewer-music-off { transition: opacity 0.2s; }
+.viewer-music.on .viewer-music-off { opacity: 0; }
+.viewer-music:focus-visible { outline: 2px solid var(--frost-blue); outline-offset: 2px; }
+.viewer-music:disabled { opacity: 0.4; cursor: default; transform: none; }
+
+.style-preview.is-emote { display: grid; place-items: center; height: 64px; }
+.emote-option-icon { width: 52px; height: 52px; object-fit: contain; image-rendering: pixelated; }
+.emote-option-music { position: absolute; top: 5px; right: 5px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; color: #000; background: var(--frost-blue); }
+.emote-option-music svg { width: 11px; height: 11px; }
+
 .viewer-mature {
   position: absolute;
   top: 14px;

@@ -289,19 +289,167 @@
         loadCape(data.cape);
       }
     }
-    if (window.Cosmetic3D) (data.worn || []).forEach(function (item) {
-      window.Cosmetic3D.load(viewer, capeUrl('cosmetics/' + item.id + '.json') + (item.rev ? '?v=' + encodeURIComponent(item.rev) : '')).then(function (worn) {
+    const dressing = window.Cosmetic3D ? (data.worn || []).map(function (item) {
+      return window.Cosmetic3D.load(viewer, capeUrl('cosmetics/' + item.id + '.json') + (item.rev ? '?v=' + encodeURIComponent(item.rev) : '')).then(function (worn) {
         const stage = worn && worn.stage;
         if (!stage || !stage.roam) return;
         stage.roam();
         viewer.zoom = Math.min(viewer.zoom, viewer.zoom * 26 / (stage.ring + stage.half * 0.8));
       }).catch(function () {});
+    }) : [];
+    Promise.all(dressing).then(function () {
+      restZoom = viewer.zoom;
+      if (data.emote) showEmote(data.emote);
     });
     viewerCard.appendChild(el('div', 'viewer-hint', 'Drag to rotate'));
     new ResizeObserver(function () {
       const r = viewerCard.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) viewer.setSize(Math.round(r.width), Math.round(r.height));
     }).observe(viewerCard);
+  }
+
+  let restZoom = null, emoteHandle = null, emoteMusic = null, emoteTurn = 0, tuneContext = null;
+  const MUSIC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path class="viewer-music-off" d="M3 3l18 18"/></svg>';
+
+  function hideWorn(hide) {
+    const skin = viewer.playerObject.skin;
+    ['head', 'body', 'rightArm', 'leftArm', 'rightLeg', 'leftLeg'].forEach(function (n) {
+      skin[n].children.forEach(function (c) {
+        if (c !== skin[n].innerLayer && c !== skin[n].outerLayer && c.userData.slot !== 'pet') c.visible = !hide;
+      });
+    });
+    ['cape', 'elytra'].forEach(function (n) {
+      const part = viewer.playerObject[n];
+      if (!part) return;
+      if (hide) {
+        part.userData.wasVisible = part.visible;
+        part.visible = false;
+      } else if ('wasVisible' in part.userData) {
+        part.visible = part.userData.wasVisible;
+        delete part.userData.wasVisible;
+      }
+    });
+  }
+
+  function emoteTune(info) {
+    const Context = window.AudioContext || window.webkitAudioContext;
+    if (!info.music || !Context) return null;
+    let track = null, source = null;
+    const stop = function () {
+      if (source) source.stop();
+      source = null;
+    };
+    return {
+      load: function () {
+        tuneContext = tuneContext || new Context();
+        const ready = track ? null : fetch(capeUrl('cosmetics/' + info.id + '.ogg') + '?v=' + encodeURIComponent(info.music), { cache: 'force-cache' }).then(function (r) {
+          if (!r.ok) throw new Error('http_' + r.status);
+          return r.arrayBuffer();
+        }).then(function (data) {
+          return new Promise(function (done, fail) { tuneContext.decodeAudioData(data, done, fail); });
+        }).then(function (buffer) { track = buffer; });
+        return Promise.all([tuneContext.resume(), ready]);
+      },
+      play: function () {
+        stop();
+        const gain = tuneContext.createGain();
+        gain.gain.value = 0.35;
+        source = tuneContext.createBufferSource();
+        source.buffer = track;
+        source.loop = true;
+        source.connect(gain).connect(tuneContext.destination);
+        source.start();
+      },
+      stop: stop
+    };
+  }
+
+  function buildEmoteMusic(info, stage) {
+    const tune = emoteTune(info);
+    if (!tune) return null;
+    const btn = el('button', 'viewer-music');
+    btn.type = 'button';
+    btn.innerHTML = MUSIC_ICON;
+    let on = true, ready = false, waiting = true, dead = false;
+    const paint = function () {
+      btn.classList.toggle('on', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      btn.title = on ? 'Turn the music off' : 'Turn the music on';
+      btn.setAttribute('aria-label', btn.title);
+    };
+    const play = function () {
+      stage.show('dance');
+      tune.play();
+    };
+    const begin = function () {
+      return tune.load().then(function () {
+        if (dead) return;
+        ready = true;
+        waiting = false;
+        paint();
+        if (on && !document.hidden) play();
+      }).catch(function () {
+        if (dead) return;
+        on = waiting = false;
+        paint();
+        btn.disabled = true;
+        btn.title = 'Music not available here';
+        btn.setAttribute('aria-label', btn.title);
+      });
+    };
+    btn.addEventListener('click', function () {
+      on = !on;
+      paint();
+      if (!on) tune.stop();
+      else if (ready) play();
+      else begin();
+    });
+    const wake = function (e) {
+      if (dead || !waiting || !on) return;
+      if (!btn.contains(e.target)) begin();
+    };
+    const hidden = function () {
+      if (!on || !ready) return;
+      if (document.hidden) tune.stop();
+      else play();
+    };
+    ['pointerup', 'touchend', 'keydown'].forEach(function (type) { document.addEventListener(type, wake, true); });
+    document.addEventListener('visibilitychange', hidden);
+    paint();
+    viewerCard.appendChild(btn);
+    begin();
+    return {
+      remove: function () {
+        dead = true;
+        tune.stop();
+        ['pointerup', 'touchend', 'keydown'].forEach(function (type) { document.removeEventListener(type, wake, true); });
+        document.removeEventListener('visibilitychange', hidden);
+        btn.remove();
+      }
+    };
+  }
+
+  function showEmote(info) {
+    if (!viewer || !window.Cosmetic3D) return;
+    const turn = ++emoteTurn;
+    if (emoteMusic) emoteMusic.remove();
+    emoteMusic = null;
+    if (emoteHandle) {
+      emoteHandle.dispose();
+      emoteHandle = null;
+      hideWorn(false);
+      if (restZoom) viewer.zoom = restZoom;
+    }
+    if (!info) return;
+    window.Cosmetic3D.load(viewer, capeUrl('cosmetics/' + info.id + '.json') + (info.rev ? '?v=' + encodeURIComponent(info.rev) : '')).then(function (handle) {
+      if (turn !== emoteTurn) return handle.dispose();
+      const stage = handle.stage;
+      if (!stage || !stage.names) return handle.dispose();
+      emoteHandle = handle;
+      hideWorn(true);
+      viewer.zoom = Math.min(restZoom || viewer.zoom, stage.zoom);
+      emoteMusic = buildEmoteMusic(info, stage);
+    }).catch(function () {});
   }
 
   function stat(label, value, sub, muted) {
@@ -1545,6 +1693,68 @@
       group.appendChild(grid);
       body.appendChild(group);
     });
+    const emotes = data && data.emote;
+    if (emotes && Array.isArray(emotes.options)) {
+      const group = el('div', 'style-group');
+      group.appendChild(el('h3', 'style-group-title', 'Profile emote'));
+      group.appendChild(el('p', 'style-sub badge-pick-sub', 'Your character dances it in the 3D preview on your profile.'));
+      if (!emotes.options.length) {
+        const none = el('p', 'style-sub badge-pick-sub');
+        none.appendChild(document.createTextNode("You don't own any emotes yet. "));
+        const shop = el('a', null, 'Browse emotes');
+        shop.href = 'https://store.frostclient.eu/emotes';
+        shop.target = '_blank';
+        shop.rel = 'noopener';
+        none.appendChild(shop);
+        group.appendChild(none);
+      }
+      const grid = el('div', 'style-options emote-options');
+      [{ id: null, name: 'None' }].concat(emotes.options).forEach(function (opt) {
+        if (opt.id === null && !emotes.options.length) return;
+        const active = (emotes.selected || null) === opt.id;
+        const btn = el('button', 'style-option' + (active ? ' is-active' : ''));
+        btn.type = 'button';
+        btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+        const preview = el('div', 'style-preview ' + (opt.id === null ? 'is-none' : 'is-emote'));
+        if (opt.id === null) preview.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="m6.5 17.5 11-11"/></svg>';
+        else {
+          const img = el('img', 'emote-option-icon');
+          img.src = capeUrl(opt.file) + (opt.rev ? '?v=' + encodeURIComponent(opt.rev) : '');
+          img.alt = '';
+          img.loading = 'lazy';
+          preview.appendChild(img);
+          if (opt.music) {
+            const note = el('span', 'emote-option-music');
+            note.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+            note.title = 'With music';
+            preview.appendChild(note);
+          }
+        }
+        btn.appendChild(preview);
+        btn.appendChild(el('span', 'style-name', opt.name));
+        btn.addEventListener('click', function () {
+          if (btn.classList.contains('is-active')) return;
+          status.className = 'settings-status style-status';
+          status.textContent = 'Saving...';
+          auth.saveEmote(opt.id).then(function (res) {
+            editData = res;
+            renderStyle(res);
+            const picked = (res.emote && res.emote.options || []).find(function (o) { return o.id === res.emote.selected; }) || null;
+            if (shownProfile) shownProfile.emote = picked;
+            showEmote(picked);
+            const s2 = editModal.querySelector('.style-status');
+            s2.className = 'settings-status style-status is-ok';
+            s2.textContent = 'Saved. Visitors see the change after a reload.';
+          }).catch(function () {
+            status.className = 'settings-status style-status is-error';
+            status.textContent = "Couldn't save. Check your connection and try again.";
+          });
+        });
+        grid.appendChild(btn);
+      });
+      group.appendChild(grid);
+      body.appendChild(group);
+    }
     const badges = data && data.badges;
     if (badges && Array.isArray(badges.available) && badges.available.length) {
       const hidden = Array.isArray(badges.hidden) ? badges.hidden.slice() : [];
