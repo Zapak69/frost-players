@@ -294,6 +294,7 @@
         const stage = worn && worn.stage;
         if (!stage || !stage.roam) return;
         stage.roam();
+        petStages.push(stage);
         viewer.zoom = Math.min(viewer.zoom, viewer.zoom * 26 / (stage.ring + stage.half * 0.8));
       }).catch(function () {});
     }) : [];
@@ -308,28 +309,9 @@
     }).observe(viewerCard);
   }
 
-  let restZoom = null, emoteHandle = null, emoteMusic = null, emoteTurn = 0, tuneContext = null;
+  let restZoom = null, emoteHandle = null, emoteMusic = null, emoteTurn = 0, tuneContext = null, carrier = null;
+  const petStages = [];
   const MUSIC_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path class="viewer-music-off" d="M3 3l18 18"/></svg>';
-
-  function hideWorn(hide) {
-    const skin = viewer.playerObject.skin;
-    ['head', 'body', 'rightArm', 'leftArm', 'rightLeg', 'leftLeg'].forEach(function (n) {
-      skin[n].children.forEach(function (c) {
-        if (c !== skin[n].innerLayer && c !== skin[n].outerLayer && c.userData.slot !== 'pet') c.visible = !hide;
-      });
-    });
-    ['cape', 'elytra'].forEach(function (n) {
-      const part = viewer.playerObject[n];
-      if (!part) return;
-      if (hide) {
-        part.userData.wasVisible = part.visible;
-        part.visible = false;
-      } else if ('wasVisible' in part.userData) {
-        part.visible = part.userData.wasVisible;
-        delete part.userData.wasVisible;
-      }
-    });
-  }
 
   function emoteTune(info) {
     const Context = window.AudioContext || window.webkitAudioContext;
@@ -435,21 +417,31 @@
     if (emoteMusic) emoteMusic.remove();
     emoteMusic = null;
     if (emoteHandle) {
+      if (carrier) carrier.release();
+      carrier = null;
       emoteHandle.dispose();
       emoteHandle = null;
-      hideWorn(false);
       if (restZoom) viewer.zoom = restZoom;
     }
-    if (!info) return;
+    const calm = function () {
+      petStages.forEach(function (p) { p.dance(false); });
+      if (!emoteHandle) viewer.animation = skinview3d.IdleAnimation ? new skinview3d.IdleAnimation() : null;
+    };
+    if (!info) return calm();
+    viewer.animation = { update: function () { if (carrier) carrier.update(); } };
     window.Cosmetic3D.load(viewer, capeUrl('cosmetics/' + info.id + '.json') + (info.rev ? '?v=' + encodeURIComponent(info.rev) : '')).then(function (handle) {
       if (turn !== emoteTurn) return handle.dispose();
       const stage = handle.stage;
-      if (!stage || !stage.names) return handle.dispose();
+      if (!stage || !stage.names) {
+        handle.dispose();
+        return calm();
+      }
       emoteHandle = handle;
-      hideWorn(true);
+      carrier = window.Cosmetic3D.carry ? window.Cosmetic3D.carry(viewer, stage) : null;
+      petStages.forEach(function (p) { p.dance(true); });
       viewer.zoom = Math.min(restZoom || viewer.zoom, stage.zoom);
       emoteMusic = buildEmoteMusic(info, stage);
-    }).catch(function () {});
+    }).catch(function () { if (turn === emoteTurn) calm(); });
   }
 
   function stat(label, value, sub, muted) {
