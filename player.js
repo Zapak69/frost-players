@@ -316,31 +316,50 @@
   function emoteTune(info) {
     const Context = window.AudioContext || window.webkitAudioContext;
     if (!info.music || !Context) return null;
-    let track = null, source = null;
+    const hashes = { dance: info.music, start: info.start }, tracks = {};
+    let sources = [], turn = null, opening = null;
     const stop = function () {
-      if (source) source.stop();
-      source = null;
+      clearTimeout(turn);
+      if (opening) opening.show('dance');
+      opening = null;
+      sources.forEach(function (s) { s.stop(); });
+      sources = [];
+    };
+    const fetchTrack = function (phase) {
+      return fetch(capeUrl('cosmetics/' + info.id + (phase === 'dance' ? '' : '__' + phase) + '.ogg') + '?v=' + encodeURIComponent(hashes[phase]), { cache: 'force-cache' }).then(function (r) {
+        if (!r.ok) throw new Error('http_' + r.status);
+        return r.arrayBuffer();
+      }).then(function (data) {
+        return new Promise(function (done, fail) { tuneContext.decodeAudioData(data, done, fail); });
+      }).then(function (buffer) { tracks[phase] = buffer; });
+    };
+    const start = function (phase, at, loop) {
+      const gain = tuneContext.createGain(), source = tuneContext.createBufferSource();
+      gain.gain.value = 0.35;
+      source.buffer = tracks[phase];
+      source.loop = loop;
+      source.connect(gain).connect(tuneContext.destination);
+      source.start(at);
+      sources.push(source);
     };
     return {
       load: function () {
         tuneContext = tuneContext || new Context();
-        const ready = track ? null : fetch(capeUrl('cosmetics/' + info.id + '.ogg') + '?v=' + encodeURIComponent(info.music), { cache: 'force-cache' }).then(function (r) {
-          if (!r.ok) throw new Error('http_' + r.status);
-          return r.arrayBuffer();
-        }).then(function (data) {
-          return new Promise(function (done, fail) { tuneContext.decodeAudioData(data, done, fail); });
-        }).then(function (buffer) { track = buffer; });
-        return Promise.all([tuneContext.resume(), ready]);
+        const wanted = ['dance', 'start'].filter(function (p) { return hashes[p] && !tracks[p]; });
+        return Promise.all([tuneContext.resume()].concat(wanted.map(function (p) { return p === 'dance' ? fetchTrack(p) : fetchTrack(p).catch(function () {}); })));
       },
-      play: function () {
+      play: function (stage) {
         stop();
-        const gain = tuneContext.createGain();
-        gain.gain.value = 0.35;
-        source = tuneContext.createBufferSource();
-        source.buffer = track;
-        source.loop = true;
-        source.connect(gain).connect(tuneContext.destination);
-        source.start();
+        const intro = tracks.start && stage.names.indexOf('start') !== -1 ? tracks.start.duration : 0, now = tuneContext.currentTime;
+        start('dance', now + intro, true);
+        if (!intro) return;
+        start('start', now, false);
+        opening = stage;
+        stage.show('start');
+        turn = setTimeout(function () {
+          opening = null;
+          stage.show('dance');
+        }, intro * 1000);
       },
       stop: stop
     };
@@ -352,16 +371,17 @@
     const btn = el('button', 'viewer-music');
     btn.type = 'button';
     btn.innerHTML = MUSIC_ICON;
+    const kind = info.sfx ? 'Sound' : 'Music';
     let on = true, ready = false, waiting = true, dead = false;
     const paint = function () {
       btn.classList.toggle('on', on);
       btn.setAttribute('aria-pressed', on ? 'true' : 'false');
-      btn.title = on ? 'Turn the music off' : 'Turn the music on';
+      btn.title = 'Turn the ' + kind.toLowerCase() + (on ? ' off' : ' on');
       btn.setAttribute('aria-label', btn.title);
     };
     const play = function () {
       stage.show('dance');
-      tune.play();
+      tune.play(stage);
     };
     const begin = function () {
       return tune.load().then(function () {
@@ -375,7 +395,7 @@
         on = waiting = false;
         paint();
         btn.disabled = true;
-        btn.title = 'Music not available here';
+        btn.title = kind + ' not available here';
         btn.setAttribute('aria-label', btn.title);
       });
     };
@@ -1718,7 +1738,7 @@
           if (opt.music) {
             const note = el('span', 'emote-option-music');
             note.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
-            note.title = 'With music';
+            note.title = opt.sfx ? 'With sound' : 'With music';
             preview.appendChild(note);
           }
         }
