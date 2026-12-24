@@ -247,7 +247,7 @@
         const out = document.createElement('canvas');
         out.width = outW;
         out.height = outH;
-        out.getContext('2d').drawImage(full, 0, 0, outW, outH);
+        out.getContext('2d', { willReadFrequently: true }).drawImage(full, 0, 0, outW, outH);
         onFrame({ canvas: out, delay: pendingDelay });
         pendingDelay = 0;
       }
@@ -272,7 +272,7 @@
           const out = document.createElement('canvas');
           out.width = outW;
           out.height = outH;
-          out.getContext('2d').drawImage(img, 0, 0, outW, outH);
+          out.getContext('2d', { willReadFrequently: true }).drawImage(img, 0, 0, outW, outH);
           onFrame({ canvas: out, delay: pendingDelay });
           pendingDelay = 0;
         }

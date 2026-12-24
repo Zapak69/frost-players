@@ -144,7 +144,7 @@
     const canvas = document.createElement('canvas');
     canvas.width = ANIM_W;
     canvas.height = ANIM_H;
-    const ctx = canvas.getContext('2d');
+    const ctx = canvas.getContext('2d', { willReadFrequently: true });
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     try { ctx.drawImage(viewer.capeCanvas, 0, 0, ANIM_W, ANIM_H); } catch (err) {}
@@ -158,8 +158,9 @@
     let ctx = null;
     function draw(img) {
       if (!ctx) ctx = useAnimCanvas();
-      ctx.clearRect(0, 0, ANIM_W, ANIM_H);
+      ctx.globalCompositeOperation = 'copy';
       ctx.drawImage(img, 0, 0, ANIM_W, ANIM_H);
+      ctx.globalCompositeOperation = 'source-over';
       if (viewer.capeTexture) viewer.capeTexture.needsUpdate = true;
     }
     function wait(ms) {
